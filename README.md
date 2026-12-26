@@ -6,6 +6,16 @@ This is a new implementation of [Touch Down](https://github.com/desratuk/touchdo
 
 ![Touchdown desktop editor showing the Flight Deck and the landing gear switch settings](docs/editor.png)
 
+## Learn to build your own panels
+
+Start with the [illustrated user guide](docs/README.md) or [download the practice workspace](docs/training-rig.json) and choose **Import** in Touchdown.
+
+1. [Build a landing panel from scratch](docs/first-panel.md) with four working controls.
+2. [Create a second page and a portrait panel](docs/more-panels.md), add artwork or adapt the racing preset for pit stops.
+3. [Test on one computer and connect multiple tablets](docs/broadcast.md).
+
+Keep the [editor reference](docs/editor.md) and [troubleshooting guide](docs/broadcast.md#troubleshooting) handy while you build.
+
 ## Try it locally
 
 Use 64-bit Windows or macOS with Node.js 24 LTS and npm. Install dependencies on the machine that will run the app so npm selects its native keyboard library.
@@ -52,4 +62,6 @@ A profile is a setup for one game. Each panel has its own dimensions and one or 
 
 Run `npm test` for workspace, keyboard and multi-client tests. Run `npm run package` for a local build in `dist/` on the current platform. A local build has no distribution certificate or notarization. Native input compatibility still needs testing in each game.
 
-See the [flight sim research](research/flight.md), [racing research](research/racing.md) and [comparison of eight products](research/alternatives.md). The most useful next tests are a five-tablet cockpit over Wi-Fi, an older phone through a pit stop, and focus changes while holding a control. Live gauges and authoritative switch positions would need game-specific telemetry.
+For proposed features, see [which games to integrate first](research/game-integrations.md). The current release sends keyboard shortcuts and has no live game telemetry.
+
+See the [flight sim research](research/flight.md), [racing research](research/racing.md) and [comparison of eight products](research/alternatives.md). The most useful next tests are a five-tablet cockpit over Wi-Fi, an older phone through a pit stop, and focus changes while holding a control.
