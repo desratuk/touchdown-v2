@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'"
+    />
+    <title>Touchdown</title>
+    <link rel="stylesheet" href="editor.css" />
+    <link rel="stylesheet" href="panel.css" />
+    <link rel="stylesheet" href="inspector.css" />
+    <link rel="stylesheet" href="broadcast.css" />
+    <script defer src="../node_modules/lucide/dist/umd/lucide.min.js"></script>
+    <script defer src="presets.js"></script>
+    <script defer src="panel.js"></script>
+    <script defer src="inspector.js"></script>
+    <script defer src="broadcast.js"></script>
+    <script defer src="editor.js"></script>
+  </head>
+  <body>
+    <header id="top">
+      <strong class="brand"
+        ><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor">
+          <path d="M1 5h30l-4 6H5zm6 9h18l-4 6H11zm5 9h8l-4 6z" /></svg
+        >Touchdown</strong
+      >
+      <div class="row" id="profile"></div>
+      <span class="spacer"></span><small id="saved"></small>
+      <div class="row" id="history"></div>
+      <button id="shortcuts"><i data-lucide="keyboard"></i>Shortcuts</button>
+      <button class="outline" id="preview"><i data-lucide="play"></i>Preview</button>
+      <button class="primary" id="broadcast"><i data-lucide="radio"></i>Broadcast</button>
+    </header>
+    <aside id="library">
+      <section>
+        <div class="row">
+          <h3>Panels</h3>
+          <button id="newPanel" title="New panel"><i data-lucide="plus"></i></button>
+        </div>
+        <div id="panels"></div>
+      </section>
+      <section>
+        <h3>Controls</h3>
+        <div id="tools"></div>
+        <small>Drag onto the panel or click to add</small>
+      </section>
+      <section id="layersSection">
+        <h3>Layers</h3>
+        <div id="layers"></div>
+      </section>
+      <footer>
+        <button id="import"><i data-lucide="folder-open"></i>Import</button
+        ><button id="export"><i data-lucide="download"></i>Export</button>
+      </footer>
+    </aside>
+    <main>
+      <nav id="tabs"></nav>
+      <div id="viewport">
+        <div id="frame"><div id="canvas"></div></div>
+      </div>
+      <footer id="status"></footer>
+    </main>
+    <aside id="properties"></aside>
+    <dialog id="popup"></dialog>
+    <output hidden id="notice"></output>
+    <input hidden type="file" id="upload" accept="image/png,image/webp,image/jpeg" />
+  </body>
+</html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#14171b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-title" content="Touchdown" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Touchdown</title>
+    <link rel="stylesheet" href="panel.css" />
+    <link rel="stylesheet" href="remote.css" />
+    <script src="lucide.js" defer></script>
+    <script src="panel.js" defer></script>
+    <script src="remote.js" defer></script>
+  </head>
+  <body>
+    <div id="app">
+      <header id="bar">
+        <button id="panels" type="button" aria-expanded="false" aria-controls="picker">
+          <span class="when-closed"><i data-lucide="layout-grid"></i></span>
+          <span class="when-open"><i data-lucide="x"></i></span>
+          <span id="panel-name">Panels</span>
+        </button>
+        <nav id="tabs" aria-label="Pages"></nav>
+        <div id="tools">
+          <button
+            id="adjust"
+            type="button"
+            aria-label="Zoom and move panel"
+            title="Zoom and move panel"
+            aria-pressed="false"
+            disabled
+          >
+            <i data-lucide="zoom-in"></i>
+          </button>
+          <button id="fullscreen" type="button" aria-label="Full screen" title="Full screen">
+            <span class="when-closed"><i data-lucide="maximize"></i></span>
+            <span class="when-open"><i data-lucide="minimize"></i></span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main">
+        <div id="stage"><div id="surface"></div></div>
+
+        <div id="view" role="group" aria-label="Zoom and position" hidden>
+          <p>Drag to move, pinch to zoom. Controls are off.</p>
+          <div>
+            <button id="zoom-out" type="button" aria-label="Zoom out"><i data-lucide="minus"></i></button>
+            <output id="zoom"></output>
+            <button id="zoom-in" type="button" aria-label="Zoom in"><i data-lucide="plus"></i></button>
+            <button id="fit" type="button">Fit</button>
+            <button id="fill" type="button">Fill</button>
+            <button id="done" type="button">Done</button>
+          </div>
+        </div>
+
+        <section id="picker" aria-labelledby="picker-title" hidden>
+          <h1 id="picker-title">Choose a panel</h1>
+          <p id="profile"></p>
+          <p id="device-id" class="tip"></p>
+          <div id="choices"></div>
+          <p class="tip">Each device or browser tab can show its own panel.</p>
+          <p class="tip" id="sleep-tip" hidden>
+            To stop this screen going dark in flight, turn off auto-lock in the device's display settings.
+          </p>
+        </section>
+
+        <section id="notice" role="status">
+          <h2 id="notice-title">Connecting</h2>
+          <p id="notice-text"></p>
+          <button id="retry" type="button" hidden>Try again</button>
+        </section>
+
+        <p id="toast" role="status" hidden></p>
+      </main>
+    </div>
+  </body>
+</html>

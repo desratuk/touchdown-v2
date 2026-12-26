@@ -1,0 +1,344 @@
+/* Properties sidebar. Builds on the generic button and input styles in editor.css. */
+.inspector > header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 49px;
+  padding: 0 8px 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: #191c20;
+}
+
+.inspector h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.inspector > header button {
+  width: 32px;
+  color: #b4bbc5;
+}
+
+.inspector > header .delete:hover {
+  color: #ff918a;
+}
+
+.inspector section {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.inspector section:last-child {
+  border-bottom: 0;
+}
+
+.inspector h3 {
+  margin: 0;
+}
+
+.inspector .field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+}
+
+.inspector .field > span:first-child {
+  color: #bcc4cd;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.inspector small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.inspector [hidden] {
+  display: none;
+}
+
+.inspector .line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inspector .field > .line > .outline:not([aria-label]) {
+  flex: 1;
+}
+
+/* Behavior */
+.inspector .types {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.inspector .types button {
+  flex-direction: column;
+  gap: 5px;
+  height: 54px;
+  padding: 0;
+  border-color: #33383f;
+  background: #22262b;
+  color: #bdc4cc;
+  font-size: 11.5px;
+}
+
+.inspector .types button:hover {
+  border-color: #505861;
+}
+
+.inspector .types [aria-pressed='true'],
+.inspector .icons [aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #5ce5bc17;
+  color: var(--accent);
+}
+
+/* Shortcuts */
+.inspector .record {
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 0;
+  height: auto;
+  min-height: 34px;
+  padding: 4px 6px;
+  border-color: var(--line);
+  background: #111417;
+}
+
+.inspector .record:hover:not(:disabled) {
+  border-color: #505861;
+  background: #111417;
+}
+
+.inspector .record span {
+  padding: 0 3px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.inspector .record.recording {
+  border-color: var(--accent);
+  outline: 2px solid #5ce5bc33;
+}
+
+.inspector .record.recording span {
+  color: var(--accent);
+}
+
+.inspector .binding .line > button:not(.record) {
+  flex: none;
+  width: 32px;
+  padding: 0;
+}
+
+.inspector .binding [aria-expanded='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.inspector kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid #454c54;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: #2a2f35;
+  color: #f0f2f5;
+  font:
+    600 11px Inter,
+    sans-serif;
+  white-space: nowrap;
+}
+
+/* Key picker: opens over the canvas, beside the sidebar. */
+.inspector .key-picker {
+  --u: clamp(28px, 2.5vw, 36px);
+  --height: calc(var(--u) * 6 + 74px);
+  position: fixed;
+  inset: auto;
+  top: clamp(8px, var(--top), calc(100vh - var(--height) - 8px));
+  width: max-content;
+  height: var(--height);
+  margin: 0;
+  padding: 10px 14px 14px;
+  overflow: visible;
+  border: 1px solid #3a4047;
+  border-radius: 12px;
+  background: #1d2125;
+  box-shadow: 0 18px 50px #000a;
+  color: inherit;
+}
+
+.inspector .key-picker .line {
+  gap: 12px;
+  height: 38px;
+  margin-bottom: 8px;
+}
+
+.inspector .key-picker .chord {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+}
+
+.inspector .keyboard {
+  display: grid;
+  grid-template-columns: repeat(92, calc(var(--u) / 4));
+  grid-template-rows: repeat(6, var(--u));
+}
+
+.inspector .keyboard button {
+  min-width: 0;
+  height: auto;
+  margin: 1.5px;
+  padding: 0;
+  border-color: #3b4249;
+  border-radius: 5px;
+  background: #2a2f35;
+  color: #d5dbe1;
+  font-size: calc(var(--u) * 0.32);
+  letter-spacing: -0.02em;
+}
+
+.inspector .keyboard [aria-pressed='false']:hover:not(:disabled) {
+  background: #383f47;
+}
+
+.inspector .keyboard button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #081b15;
+  font-weight: 650;
+}
+
+/* Color */
+.inspector .swatches {
+  display: flex;
+  justify-content: space-between;
+}
+
+.inspector .swatches button {
+  width: 22px;
+  min-width: 0;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+
+.inspector .swatches button:hover {
+  background: var(--swatch);
+  box-shadow:
+    0 0 0 2px #191c20,
+    0 0 0 3px #6b747e;
+}
+
+.inspector .swatches [aria-pressed='true'],
+.inspector .swatches button:focus-visible {
+  outline: 0;
+  box-shadow:
+    0 0 0 2px #191c20,
+    0 0 0 4px #f0f2f5;
+}
+
+.inspector input[type='color'] {
+  flex: none;
+  width: 44px;
+  cursor: pointer;
+}
+
+/* Icon */
+.inspector .current {
+  justify-content: flex-start;
+  height: 34px;
+  padding: 0 9px;
+  background: #111417;
+}
+
+.inspector .current span {
+  flex: 1;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  text-transform: capitalize;
+}
+
+.inspector .current svg:last-child {
+  color: var(--muted);
+}
+
+.inspector .current[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+
+.inspector .icons {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.inspector .icons button {
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  color: #c6cdd5;
+}
+
+.inspector .icons svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Image */
+.inspector .field > img {
+  width: 100%;
+  height: 96px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #111417;
+  object-fit: contain;
+}
+
+/* Layout */
+.inspector .numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.inspector .number {
+  position: relative;
+}
+
+.inspector .number span {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 34px;
+  pointer-events: none;
+}
+
+.inspector .number input {
+  padding-left: 30px;
+  font-variant-numeric: tabular-nums;
+}

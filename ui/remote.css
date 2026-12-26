@@ -1,0 +1,497 @@
+@font-face {
+  font-family: Inter;
+  src: url(font.woff2) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --bg: #0c0e11;
+  --bar: #14171b;
+  --raised: #20252b;
+  --line: #2d333b;
+  --text: #eceff2;
+  --muted: #9aa4af;
+  --accent: #5ce5bc;
+  --on-accent: #06201a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--bg);
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  color: var(--text);
+  font:
+    500 15px/1.4 Inter,
+    sans-serif;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+#app {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bar);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+
+button:active {
+  background: var(--raised);
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+button svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.when-open,
+[aria-expanded='true'] > .when-closed,
+.full #fullscreen > .when-closed {
+  display: none;
+}
+
+[aria-expanded='true'] > .when-open,
+.full #fullscreen > .when-open {
+  display: block;
+}
+
+/* Bar: along the top, or down the left side when that leaves a bigger panel. */
+
+#bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 48px;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+#panels {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 40%;
+  height: 44px;
+  padding: 0 12px;
+  font-weight: 600;
+}
+
+#panels svg {
+  color: var(--accent);
+}
+
+#panel-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#tabs {
+  flex: 1;
+  display: flex;
+  align-self: stretch;
+  min-width: 0;
+  overflow-x: auto;
+  touch-action: pan-x;
+  scrollbar-width: none;
+}
+
+#tabs::-webkit-scrollbar {
+  display: none;
+}
+
+#tabs button {
+  flex: none;
+  max-width: 180px;
+  min-width: 64px;
+  padding: 0 14px;
+  border-radius: 0;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#tabs [aria-current] {
+  color: var(--text);
+  box-shadow: inset 0 -3px var(--accent);
+}
+
+#tools {
+  flex: none;
+  display: flex;
+}
+
+#tools button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+#tools [aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Fade the last tab when more are off screen. */
+#app:not(.rail) #tabs {
+  padding-right: 20px;
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 20px);
+  mask-image: linear-gradient(to left, transparent, #000 20px);
+}
+
+/* On a narrow phone the page tabs need the room more than the panel name does. */
+@media (max-width: 480px) {
+  #app:not(.rail) #panels:has(+ #tabs:not(:empty)) #panel-name {
+    position: absolute;
+    width: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+.rail {
+  flex-direction: row !important;
+}
+
+.rail #bar {
+  flex-direction: column;
+  width: 84px;
+  height: auto;
+  padding: 4px 0;
+  border-bottom: 0;
+  border-right: 1px solid var(--line);
+}
+
+.rail #panels {
+  flex-direction: column;
+  gap: 2px;
+  max-width: none;
+  width: 100%;
+  height: auto;
+  padding: 6px;
+  font-size: 12px;
+}
+
+.rail #panel-name {
+  max-width: 100%;
+}
+
+.rail #tabs {
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden auto;
+  touch-action: pan-y;
+}
+
+.rail #tabs button {
+  max-width: none;
+  min-width: 0;
+  height: 44px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+.rail #tabs [aria-current] {
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+.rail #tools button {
+  width: 40px;
+}
+
+/* Panel */
+
+#main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+#stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+
+#surface {
+  position: relative;
+  transform-origin: top left;
+}
+
+#surface .control {
+  touch-action: none;
+}
+
+/* Shown the instant a finger lands, before the host confirms with .active. */
+#surface .touching {
+  filter: brightness(1.45);
+  scale: 0.96;
+  outline: calc(2px / var(--scale, 1)) solid #fff;
+  transition: none;
+}
+
+#surface .control.touching {
+  border-radius: 13px;
+}
+
+.offline #surface {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+
+.adjusting #stage {
+  cursor: grab;
+}
+
+.adjusting #surface {
+  opacity: 0.65;
+  outline: calc(2px / var(--scale, 1)) dashed var(--accent);
+}
+
+#view {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: 8px;
+  transform: translateX(-50%);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bar);
+  box-shadow: 0 8px 24px #000a;
+}
+
+#view p {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+#view div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#view button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+}
+
+#view output {
+  width: 48px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+#view #done,
+#retry {
+  margin-left: 4px;
+  padding: 0 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 650;
+}
+
+/* Picker */
+
+#picker {
+  position: absolute;
+  inset: 0;
+  padding: 20px 16px 28px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  background: var(--bg);
+}
+
+#picker h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+#picker p {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+
+#picker .tip {
+  max-width: 60ch;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+#choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+
+#choices > button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bar);
+  text-align: left;
+}
+
+#choices > button:active {
+  background: var(--raised);
+}
+
+#choices > [aria-current] {
+  border-color: var(--accent);
+}
+
+.thumb {
+  flex: none;
+  position: relative;
+  width: 132px;
+  height: 88px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--bg);
+  pointer-events: none;
+}
+
+.thumb > div {
+  transform-origin: top left;
+}
+
+.about {
+  min-width: 0;
+}
+
+.about b,
+.about small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.about b {
+  font-weight: 650;
+}
+
+.about small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Connection state and messages */
+
+#notice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+  background: #0c0e11b8;
+  animation: appear 0.15s 0.3s both;
+}
+
+#notice h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+#notice p {
+  max-width: 42ch;
+  margin: 0;
+  color: var(--muted);
+}
+
+#retry {
+  height: 44px;
+  margin: 12px 0 0;
+}
+
+#toast {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 10px 16px;
+  transform: translateX(-50%);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  box-shadow: 0 8px 24px #000a;
+  pointer-events: none;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
