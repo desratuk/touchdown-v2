@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "id": "fabbdafb-29f6-491c-bdf3-db766c3734cf",
+      "name": "My race dash",
+      "panels": [
+        {
+          "id": "bd37de65-8c29-4762-aaed-351cfff8f4db",
+          "name": "Driver",
+          "width": 1000,
+          "height": 640,
+          "background": "#15181b",
+          "pages": [
+            {
+              "id": "2ea3a41e-47b9-458d-8727-490e2903f1f7",
+              "name": "Race",
+              "controls": [
+                {
+                  "id": "e8458cd9-c6bb-4439-a6fc-c1876c15be7c",
+                  "type": "gauge",
+                  "label": "RPM",
+                  "color": "#ff5f52",
+                  "icon": "",
+                  "keys": [],
+                  "altKeys": [],
+                  "image": "",
+                  "x": 24,
+                  "y": 152,
+                  "w": 464,
+                  "h": 464,
+                  "field": "rpm",
+                  "min": 0,
+                  "max": 9000
+                },
+                {
+                  "id": "182ae1f6-5d51-4673-9223-83349c126fed",
+                  "type": "readout",
+                  "label": "Speed",
+                  "color": "#6cc4ff",
+                  "icon": "",
+                  "keys": [],
+                  "altKeys": [],
+                  "image": "",
+                  "x": 512,
+                  "y": 152,
+                  "w": 464,
+                  "h": 220,
+                  "field": "speed"
+                },
+                {
+                  "id": "38fbc976-d1e2-49c5-af5a-9ae7038da597",
+                  "type": "readout",
+                  "label": "Gear",
+                  "color": "#f3f8fa",
+                  "icon": "",
+                  "keys": [],
+                  "altKeys": [],
+                  "image": "",
+                  "x": 512,
+                  "y": 396,
+                  "w": 464,
+                  "h": 220,
+                  "field": "driveGear"
+                },
+                {
+                  "id": "23341f17-4471-47cf-827c-40d64fa639f4",
+                  "type": "lamp",
+                  "label": "Low fuel",
+                  "color": "#f5b13d",
+                  "icon": "",
+                  "keys": [],
+                  "altKeys": [],
+                  "image": "",
+                  "x": 24,
+                  "y": 24,
+                  "w": 952,
+                  "h": 104,
+                  "field": "inPit",
+                  "threshold": {
+                    "field": "fuel",
+                    "op": "<",
+                    "value": 10,
+                    "effect": "flash"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "1ca94659-9d70-4a4a-830d-70de5bf8536b",
+              "name": "Pit Stop",
+              "controls": [
+                {
+                  "id": "211329d7-8cfa-4439-af78-fc226ad192c8",
+                  "type": "readout",
+                  "label": "Requested fuel",
+                  "color": "#f5b13d",
+                  "icon": "",
+                  "keys": [],
+                  "altKeys": [],
+                  "image": "",
+                  "x": 24,
+                  "y": 24,
+                  "w": 464,
+                  "h": 280,
+                  "field": "pitFuel"
+                },
+                {
+                  "id": "7a54d1d5-47e9-4a6f-b0ab-1e842522d411",
+                  "type": "lamp",
+                  "label": "Change left front",
+                  "color": "#5ce5bc",
+                  "icon": "",
+                  "keys": [],
+                  "altKeys": [],
+                  "image": "",
+                  "x": 512,
+                  "y": 24,
+                  "w": 464,
+                  "h": 280,
+                  "field": "pitLF"
+                },
+                {
+                  "id": "086fccf0-53b2-4371-8f0a-33e991ce3c5a",
+                  "type": "timer",
+                  "label": "Stop time",
+                  "color": "#6cc4ff",
+                  "icon": "",
+                  "keys": [],
+                  "altKeys": [],
+                  "image": "",
+                  "x": 24,
+                  "y": 328,
+                  "w": 952,
+                  "h": 288
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "field": "inPit",
+              "op": "=",
+              "value": 1,
+              "pageId": "1ca94659-9d70-4a4a-830d-70de5bf8536b"
+            },
+            {
+              "field": "inPit",
+              "op": "=",
+              "value": 0,
+              "pageId": "2ea3a41e-47b9-458d-8727-490e2903f1f7"
+            }
+          ]
+        }
+      ],
+      "source": "iracing"
+    }
+  ]
+}

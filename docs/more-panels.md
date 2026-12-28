@@ -19,7 +19,7 @@ The pilot needs **Flaps** on approach and **Taxi lights** on the ground. Both pa
 
 ## Make a portrait radio panel
 
-![Comms panel with Transmit, Frequency and Swap arranged vertically and the panel dimensions shown on the right](comms.png)
+![Comms panel with Transmit, Frequency and Swap arranged vertically and the Frequency rocker selected](comms.png)
 
 1. Stay in the same profile. Click **+** beside **Panels** on the left and name the new panel **Comms**.
 2. Click the dimensions below the canvas. Change the width to **400** and the height to **600**. Rename the first page **Radio** with its pencil.
@@ -34,7 +34,7 @@ The pilot needs **Flaps** on approach and **Taxi lights** on the ground. Both pa
 
 Use the two keys immediately to the right of 0 on a US keyboard for this exercise. The + symbol on the rocker simply identifies the increase side. Bind whatever key your simulator uses to increase frequency.
 
-Click **Preview**. Hold **Transmit** and let go. It should light only while you are pressing it. Check both sides of **Frequency**, then **Swap**. The example sends tuning commands. It cannot display the radio's current frequency.
+Click **Preview**. Hold **Transmit** and let go. It should light only while you are pressing it. Check both sides of **Frequency**, then **Swap**. This keyboard-only example sends tuning commands. For live COM 1 values, try the **Radio** page in either [flight template](games.md).
 Click **Edit panel**, then **Shortcuts**. Choose **Reused**. In the completed example, Brakes and View appear on both pages by design. Choose **Unassigned** to catch empty fields, including one missing side of a rocker.
 
 ![Shortcut list with the same Brakes and View bindings flagged on Landing and Ground](shortcuts.png)
@@ -49,7 +49,7 @@ This exercise uses the built-in **Racing** profile. It is separate from the down
 2. Select **Pit Stop**. The bottom row contains **Open**, **Up**, **Down**, **Less**, **More** and **Confirm**. Look up the pit menu bindings in your game. Record each one in the corresponding control's **Shortcut** field.
 3. Assign **Fuel Load** to your game's decrease and increase commands. A rocker repeats when held. If you need exactly one step per tap, use two **Button** controls instead.
 4. Match **Tyres** to the action your game offers. If the same key alternates between requesting and cancelling tyres, keep **Toggle**. If it always requests tyres, change **Behavior** to **Button** and recheck the shortcut. This avoids a light that suggests a second tap cancelled the request.
-5. During a simulation broadcast, open **Pit Wall → Pit Stop** on a tablet and **Button Box → Drive** on a phone. Check the phone stays on Drive when the tablet changes pages.
+5. During a **Demo** broadcast, open **Pit Wall → Pit Stop** on a tablet and **Button Box → Drive** on a phone. Check the phone stays on Drive when the tablet changes pages.
 6. For a live session, test in practice while stationary. Open the game's pit menu and verify each change there. The **Reused** filter may flag many keys shared with the original panel you duplicated.
 
 ### Example for iRacing

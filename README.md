@@ -1,67 +1,66 @@
 # Touchdown V2
 
-Build a touchscreen button box for a flight simulator, racing game or desktop app. Run Touchdown on the computer with the game. Open a panel in each tablet or phone browser. No account, cloud service or mobile installation is needed.
+Design a cockpit or racing dashboard on your computer. Open a different panel on each phone or tablet, tap a control to send a shortcut, and see instruments respond to simulator data. Touchdown runs locally. Your devices need a browser and a shared private network.
 
-This is a new implementation of [Touch Down](https://github.com/desratuk/touchdown). The original served hand-written HTML and accepted AutoIt strings. Here the desktop editor defines the permitted shortcuts. Tablets send control IDs to the host.
-
-![Touchdown desktop editor showing the Flight Deck and the landing gear switch settings](docs/editor.png)
-
-## Learn to build your own panels
-
-Start with the [illustrated user guide](docs/README.md) or [download the practice workspace](docs/training-rig.json) and choose **Import** in Touchdown.
-
-1. [Build a landing panel from scratch](docs/first-panel.md) with four working controls.
-2. [Create a second page and a portrait panel](docs/more-panels.md), add artwork or adapt the racing preset for pit stops.
-3. [Test on one computer and connect multiple tablets](docs/broadcast.md).
-
-Keep the [editor reference](docs/editor.md) and [troubleshooting guide](docs/broadcast.md#troubleshooting) handy while you build.
+![Touchdown editor showing an X-Plane cockpit with the landing gear actions and live reading selected](docs/gear.png)
 
 ## Try it locally
 
-Use 64-bit Windows or macOS with Node.js 24 LTS and npm. Install dependencies on the machine that will run the app so npm selects its native keyboard library.
+Use 64-bit Windows or macOS with Node.js 24 LTS and npm. Run these commands inside a checkout on the computer that will run Touchdown. This installs the native library for that computer.
 
 ```sh
 npm ci
 npm start
 ```
 
-1. Open **Flight** or **Racing**. Click **Preview** to operate switches locally without sending keys. Click **Edit panel** to return.
-2. Select **Broadcast** and **Simulation**. Choose the network interface connected to your tablets. Start broadcasting. For a single computer test choose **This computer only** and open the copied link in a browser.
-3. Select a panel and scan the QR code on a phone. Tap a control. You should see the assigned shortcut on the device and the last touch on the host.
-4. Repeat with a different panel for each screen. Each browser tab navigates independently. The desktop device list can reassign one screen while the rest stay put. Open a tablet's panel chooser to find its device number.
-5. Stop broadcasting. Check **Shortcuts** against the game's bindings, then start a new broadcast with the game selected. Scan the new code and put the game in front. Test a harmless command before starting a session.
+1. Choose **Templates → X-Plane 12 → Add as new profile** or use the copy already in a new workspace. Click **Preview** and try the gear lever and heading knob. Click **Edit panel** to return.
+2. Open **Broadcast → Demo**. For a test on one computer choose **This computer only**. Click **Start demo**, copy the link and open it in a browser. Demo uses example data and sends nothing to your game.
+3. Choose another panel in the broadcast window and copy its link into a second tab. Both panels are active. Try changing the gear on the flight deck while watching the phone panel.
+4. For real devices, stop the demo and start one on the computer's private network address. Scan each panel's QR code on the intended screen. Name and identify connected devices from the desktop. Use **Reopen a device's last panel** with the next session's link to restore its panel and page.
+5. Before using **Live**, follow the [game setup guide](docs/games.md). Start with display only, compare the readings against the simulator, then enable the controls you need. For a keyboard-only profile, verify your shortcuts and choose the running target application.
 
-**Use a trusted private network.** Each session has a fresh secret link. Anyone with it can see the entire selected profile and operate its controls. Traffic uses unencrypted HTTP and WebSockets. Do not forward the port or expose it on public Wi-Fi. Stop broadcasting to invalidate links and disconnect all clients.
+## Build your own layout
 
-## Build a dashboard
+Drag controls, gauges, readouts and indicators onto the canvas. Use a background image with invisible touch zones, import a font, and arrange controls in groups. Save a radio or instrument cluster as a reusable part. Preview tablet and phone sizes before broadcasting, then export a panel, profile or entire workspace as a file.
 
-A profile is a setup for one game. Each panel has its own dimensions and one or more pages. The **Flight** example includes Flight Deck, Glareshield, Approach Phone, Radio Stack and Overhead. **Racing** includes Race Control and a portrait Button Box.
+![Race Engineer showing the driving instruments, warning lights, driver aids and timer on a tablet](docs/racing-tablet.png)
 
-- Use **+** beside the profile, panel list or page tabs to create a new one. Select the dimensions below the canvas to edit panel size, background and name. Dimensions are design units. Each browser scales the panel to fit and offers zoom, pan and full screen where available.
-- Drag a control onto the canvas, move it and resize with the corner handle. Arrow keys nudge by one pixel, Shift by eight. Toggle **Snap** for grid alignment. Use **Layers** to select overlapping items.
-- Set the label, icon, accent and shortcut in **Properties**. Record a chord or pick keys on the virtual keyboard. **Shortcuts** searches the entire profile and flags unassigned and reused keys. Reuse can be deliberate.
-- Drop PNG, JPEG or WebP images onto the panel, or add one to a control. Images are embedded. Individual uploads are limited to 5 MB and the workspace to 32 MiB.
-- Changes save locally. **Export** saves the whole workspace as JSON. **Import** appends copies of the profiles. Review imported bindings before using them. Undo and redo are available while editing.
+**Read the [illustrated guide](docs/README.md)** or click **?** in the app to open it offline. The tutorials work without a simulator.
 
-| Control | What a touch does |
-| --- | --- |
-| Button | Sends a short key press. |
-| Hold | Keeps the key down until release. Useful for brakes or push-to-talk. |
-| Toggle | Alternates on and off. Optionally use a different shortcut for off. |
-| Rocker | Sends separate minus and plus commands and repeats while held. |
-| Label or image | Adds text, section borders or artwork without sending input. |
+- [Build a landing panel from scratch](docs/first-panel.md) or import the [finished practice workspace](docs/training-rig.json).
+- [Add a portrait radio stack, artwork and extra pages](docs/more-panels.md).
+- [Make a fuel warning flash and open the pit page automatically](docs/cockpit.md) or import the [finished race dash](docs/race-workshop.json).
+- [Set up five screens](docs/broadcast.md#try-five-screens) and [troubleshoot a connection](docs/broadcast.md#troubleshooting).
+- [Look up all 14 components, shortcuts, rules and sharing options](docs/editor.md).
 
-## What to expect
+## Game connections
 
-- **Bindings are examples.** Touchdown does not configure your game. Switch lights reflect commands within one session, shared across devices viewing the same control. They cannot read the simulator, detect missed commands or track changes made elsewhere.
-- **Keyboard output requires focus.** The host checks the foreground process before pressing keys and releases held keys on focus loss or disconnection. Like a physical keyboard, a held modifier can affect another simultaneous press. A silent network failure takes time to detect.
-- **Windows** uses scan codes through SendInput. Run the game without elevation. Privilege differences, anti-cheat and games requiring raw hardware input may block synthetic keys. **macOS** needs Accessibility permission for Touchdown or Electron. Physical key positions follow the keyboard layout. Left and right modifiers are combined.
-- If the QR link fails, confirm the selected IP address, private network firewall rules and whether guest Wi-Fi or a VPN isolates devices. Some mobile browsers require manual screen timeout adjustment over HTTP.
+| Profile data source | Desktop | What it can do |
+| --- | --- | --- |
+| X-Plane 12.1.4+ | Windows or macOS | Flight instruments, radio, gear and engine data, plus ten direct commands |
+| Microsoft Flight Simulator 2020 or 2024 | Windows | Flight instruments, radio, gear, fuel and engine data, plus ten direct commands through SimConnect |
+| iRacing | Windows | Car and race data, fuel requests, tyre selections and automatic pit pages |
+| SimHub | Windows | Racing data through the optional third-party Property Server plugin |
+| Keyboard only | Windows or macOS | Send shortcuts to the selected foreground application |
+
+Every profile can use keyboard shortcuts. The six built-in templates include **Flight** and **Racing** for keyboard-only setups. Existing workspaces keep their designs. Use **Templates** to add the new examples.
+
+**Development build.** The connectors have automated tests using simulated data, protocol fixtures and local test servers. Real simulator sessions and physical multi-tablet rigs still need testing. Available readings vary by vehicle. A dash means a reading is unavailable. Check the [example assignments](docs/games.md#sample-shortcuts) before relying on them. Touchdown does not change your game's bindings.
+
+## Network and input
+
+- Use a trusted private network. Broadcasts use HTTP and WebSockets on TCP port 41789. Anyone with the current secret link can view the selected profile and use its enabled controls. Traffic is unencrypted. Keep the port off the internet. Stopping a broadcast invalidates its links.
+- Keyboard output requires the target window in front. Touchdown releases held keys on focus loss or disconnect. A silent network failure can take time to detect. Simultaneous presses share keyboard modifiers.
+- On Windows, games running with higher privileges, anti-cheat or hardware-specific input can block synthetic keys. macOS needs Accessibility permission for keyboard output. Direct simulator commands are a separate opt-in.
+- Development builds lack distribution signing and notarization. Only open builds and layouts you trust.
 
 ## Development
 
-Run `npm test` for workspace, keyboard and multi-client tests. Run `npm run package` for a local build in `dist/` on the current platform. A local build has no distribution certificate or notarization. Native input compatibility still needs testing in each game.
+| Command | Result |
+| --- | --- |
+| `npm test` | Validate workspace files, controls, telemetry, templates and multi-client behaviour |
+| `npm run test:desktop` | Exercise the editor and five browser sessions in Electron using isolated test data and loopback networking |
+| `npm run guide` | Build a self-contained illustrated guide in `dist/Touchdown-User-Guide.html` |
+| `npm run package` | Create a desktop build for the current platform in `dist/` |
 
-For proposed features, see [which games to integrate first](research/game-integrations.md). The current release sends keyboard shortcuts and has no live game telemetry.
-
-See the [flight sim research](research/flight.md), [racing research](research/racing.md) and [comparison of eight products](research/alternatives.md). The most useful next tests are a five-tablet cockpit over Wi-Fi, an older phone through a pit stop, and focus changes while holding a control.
+Touchdown V2 succeeds [Touch Down](https://github.com/desratuk/touchdown). In the original, users wrote HTML and sent AutoIt strings. In V2, the desktop defines the allowed actions and the browser sends control IDs. For the design background, see the [flight simulator](research/flight.md), [sim racing](research/racing.md), [product comparison](research/alternatives.md) and [game integration](research/game-integrations.md) research.

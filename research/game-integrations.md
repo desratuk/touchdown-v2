@@ -1,10 +1,12 @@
 # Which games should Touchdown support next?
 
-**Recommendation for the PC app, 26 December 2026.** Start with Microsoft Flight Simulator 2024 for flight and iRacing for racing. If the first prototype has to run on the Mac, use X-Plane 12.1.4 or newer. These are product recommendations based on published documentation and player reports. No game integration has been implemented or tested here.
+**Update for 0.2.0, 28 December 2026.** Touchdown now includes X-Plane, Microsoft Flight Simulator, iRacing and optional SimHub connections. Testing so far uses fixtures and local simulations. See the [current game setup guide](../docs/games.md) for capabilities, requirements and limitations.
+
+**Original recommendation for the PC app, 26 December 2026.** Start with Microsoft Flight Simulator 2024 for flight and iRacing for racing. If the first prototype has to run on the Mac, use X-Plane 12.1.4 or newer. These are product recommendations based on published documentation and player reports.
 
 ## The problem worth solving
 
-Today a Touchdown switch remembers the last tap on that particular control. Two tablets viewing that same control see the same light. But a joystick, a cockpit click, or the game itself can change the switch without telling Touchdown. A [Microsoft Flight Simulator cockpit builder](https://forums.flightsimulator.com/t/simplest-way-to-get-the-current-state-of-a-control/325410) described exactly this problem. A [racer asked for a touchscreen pit controller](https://www.simhubdash.com/community-2/dashboard-templates/is-there-any-pit-commands-similar-to-sim-racing-apps/) to select tyres and fuel.
+In the original keyboard-only build a Touchdown switch remembers the last tap on that particular control. Two tablets viewing that same control see the same light. But a joystick, a cockpit click, or the game itself can change the switch without telling Touchdown. A [Microsoft Flight Simulator cockpit builder](https://forums.flightsimulator.com/t/simplest-way-to-get-the-current-state-of-a-control/325410) described exactly this problem. A [racer asked for a touchscreen pit controller](https://www.simhubdash.com/community-2/dashboard-templates/is-there-any-pit-commands-similar-to-sim-racing-apps/) to select tyres and fuel.
 
 **Telemetry** is data the game sends out. A **command** asks the game to do something. A game can provide either or both. For example, a pit button can send a shortcut, the game can report that four tyres are selected, and the crew can perform the service later. Those are three different events.
 

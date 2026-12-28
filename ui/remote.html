@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="panel.css" />
     <link rel="stylesheet" href="remote.css" />
     <script src="lucide.js" defer></script>
+    <script src="dashboard.js" defer></script>
     <script src="panel.js" defer></script>
     <script src="remote.js" defer></script>
   </head>
@@ -29,6 +30,7 @@
           <span id="panel-name">Panels</span>
         </button>
         <nav id="tabs" aria-label="Pages"></nav>
+        <button id="feed" type="button" hidden><i></i><span id="feed-text"></span></button>
         <div id="tools">
           <button
             id="adjust"
@@ -49,6 +51,7 @@
 
       <main id="main">
         <div id="stage"><div id="surface"></div></div>
+        <output id="level" hidden><b id="level-value"></b> <span id="level-unit"></span></output>
 
         <div id="view" role="group" aria-label="Zoom and position" hidden>
           <p>Drag to move, pinch to zoom. Controls are off.</p>
@@ -80,6 +83,11 @@
         </section>
 
         <p id="toast" role="status" hidden></p>
+
+        <div id="identify" role="status" hidden>
+          <b id="identify-name"></b>
+          <span id="identify-about"></span>
+        </div>
       </main>
     </div>
   </body>

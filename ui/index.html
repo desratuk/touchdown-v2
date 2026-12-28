@@ -4,18 +4,26 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'none'"
     />
     <title>Touchdown</title>
     <link rel="stylesheet" href="editor.css" />
     <link rel="stylesheet" href="panel.css" />
     <link rel="stylesheet" href="inspector.css" />
     <link rel="stylesheet" href="broadcast.css" />
+    <link rel="stylesheet" href="gallery.css" />
+    <link rel="stylesheet" href="preview.css" />
     <script defer src="../node_modules/lucide/dist/umd/lucide.min.js"></script>
+    <script defer src="dashboard.js"></script>
     <script defer src="presets.js"></script>
+    <script defer src="templates.js"></script>
+    <script defer src="arrange.js"></script>
     <script defer src="panel.js"></script>
     <script defer src="inspector.js"></script>
     <script defer src="broadcast.js"></script>
+    <script defer src="gallery.js"></script>
+    <script defer src="preview.js"></script>
+    <script defer src="page-rules.js"></script>
     <script defer src="editor.js"></script>
   </head>
   <body>
@@ -27,12 +35,20 @@
       >
       <div class="row" id="profile"></div>
       <span class="spacer"></span><small id="saved"></small>
+      <button id="guide" aria-label="Open user guide" title="Open user guide">
+        <i data-lucide="circle-help"></i>
+      </button>
       <div class="row" id="history"></div>
+      <button id="templates"><i data-lucide="layout-template"></i>Templates</button>
       <button id="shortcuts"><i data-lucide="keyboard"></i>Shortcuts</button>
       <button class="outline" id="preview"><i data-lucide="play"></i>Preview</button>
       <button class="primary" id="broadcast"><i data-lucide="radio"></i>Broadcast</button>
     </header>
     <aside id="library">
+      <section class="source-section">
+        <label for="source">Profile data source</label>
+        <select id="source"></select>
+      </section>
       <section>
         <div class="row">
           <h3>Panels</h3>
@@ -41,12 +57,24 @@
         <div id="panels"></div>
       </section>
       <section>
-        <h3>Controls</h3>
+        <h3>Components</h3>
         <div id="tools"></div>
         <small>Drag onto the panel or click to add</small>
       </section>
       <section id="layersSection">
-        <h3>Layers</h3>
+        <div class="row">
+          <h3>Layers</h3>
+          <button
+            id="save-part"
+            title="Save selection as a reusable part"
+            aria-label="Save selection as a reusable part"
+          >
+            <i data-lucide="bookmark-plus"></i>
+          </button>
+          <button id="parts" title="Saved parts" aria-label="Saved parts">
+            <i data-lucide="book-marked"></i>
+          </button>
+        </div>
         <div id="layers"></div>
       </section>
       <footer>

@@ -1,5 +1,26 @@
 /* Panel hardware. Light comes from above; the accent colour only appears in lamps and lit icons. */
 .panel-surface {
+  --ink: #e9eef0;
+  --ink-2: #dbe2e5;
+  --ink-3: #a3afb6;
+  --glass-ink: #a9b5bc;
+  --warn: 255, 86, 72;
+  --plate: linear-gradient(180deg, #23282d, #1d2125);
+  --cap: linear-gradient(180deg, #414950, #323940 45%, #293036);
+  --cap-in: linear-gradient(180deg, #23292e, #2d343a);
+  --push: linear-gradient(180deg, #454d54, #2a3036);
+  --well: #0a0c0d;
+  --well-shade: #000;
+  --edge: rgba(0, 0, 0, 0.5);
+  --lip: rgba(255, 255, 255, 0.09);
+  --metal: linear-gradient(180deg, #7f8990, #a9b2b8 22%, #7b858c 60%, #555e65);
+  --metal-lit: linear-gradient(180deg, #c3cbd0, #dbe1e4 25%, #a3adb3 65%, #78828a);
+  --bezel: conic-gradient(#59636a, #2b3136 12%, #15181b 30%, #3b4349 48%, #1a1e21 62%, #2f363b 80%, #59636a);
+  --dial: radial-gradient(circle at 50% 32%, #1d2226, #101315 62%, #0a0c0d);
+  --dial-ink: #f1f5f6;
+  --rubber: linear-gradient(180deg, #363d43, #1b1f22);
+  --glass: linear-gradient(180deg, #060808, #0d1112);
+  --lens: linear-gradient(180deg, #14181a, #0c0f10);
   position: relative;
   font-family: Inter, sans-serif;
   background-image: linear-gradient(
@@ -14,11 +35,87 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Red-lit cockpit: nothing on the panel is brighter than its lamps. */
+.panel-surface[data-theme='night'] {
+  --ink: #d98a72;
+  --ink-2: #c97b64;
+  --ink-3: #a5624f;
+  --glass-ink: #a5624f;
+  --warn: 226, 52, 40;
+  --plate: linear-gradient(180deg, #171212, #120e0e);
+  --cap: linear-gradient(180deg, #2b2120, #211919 45%, #1a1413);
+  --cap-in: linear-gradient(180deg, #120d0d, #1a1413);
+  --push: linear-gradient(180deg, #2e2322, #1b1413);
+  --well: #060404;
+  --lip: rgba(255, 170, 150, 0.06);
+  --metal: linear-gradient(180deg, #4d403d, #65544f 22%, #4a3d3a 60%, #342a28);
+  --metal-lit: linear-gradient(180deg, #7d6660, #8d746d 25%, #6a5650 65%, #4b3c38);
+  --bezel: conic-gradient(#382d2b, #1d1615 12%, #0e0a0a 30%, #2a201f 48%, #120d0d 62%, #211918 80%, #382d2b);
+  --dial: radial-gradient(circle at 50% 32%, #140f0f, #0b0808 62%, #070505);
+  --dial-ink: #dd8d75;
+  --rubber: linear-gradient(180deg, #251c1b, #120d0d);
+  --glass: linear-gradient(180deg, #050303, #0a0707);
+  --lens: linear-gradient(180deg, #110c0c, #0a0707);
+}
+
+/* Light instrument panel. Screens and lamps stay dark so their colours keep their contrast. */
+.panel-surface[data-theme='paper'] {
+  --ink: #1d2428;
+  --ink-2: #333d43;
+  --ink-3: #56626a;
+  --plate: linear-gradient(180deg, #eceeec, #dcdfdd);
+  --cap: linear-gradient(180deg, #ffffff, #f4f5f4 45%, #e6e9e7);
+  --cap-in: linear-gradient(180deg, #ccd1cf, #dce0de);
+  --push: linear-gradient(180deg, #ffffff, #e2e6e4);
+  --well: #a4acab;
+  --well-shade: rgba(20, 30, 34, 0.55);
+  --edge: rgba(28, 38, 44, 0.34);
+  --lip: rgba(255, 255, 255, 0.6);
+  --bezel: conic-gradient(#fbfcfc, #a9b1b4 12%, #838d91 30%, #dfe3e4 48%, #8f989c 62%, #c5cbcd 80%, #fbfcfc);
+  --dial: radial-gradient(circle at 50% 32%, #ffffff, #f4f5f3 62%, #e4e7e5);
+  --dial-ink: #161c1f;
+  --warn: 208, 38, 28;
+}
+
+.panel-surface[data-font='mono'] {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace;
+}
+
+.panel-surface[data-font='condensed'] {
+  font-family:
+    'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', 'Liberation Sans Narrow', sans-serif;
+  font-stretch: condensed;
+}
+
+.panel-surface[data-font='serif'] {
+  font-family: 'Iowan Old Style', Charter, 'Palatino Linotype', Georgia, serif;
+}
+
+.panel-surface .wallpaper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.panel-surface .wallpaper ~ .control-label {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.panel-surface [tabindex]:focus-visible {
+  outline: 3px solid var(--focus, #7cc7ff);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
 .panel-surface .control {
   position: absolute;
   z-index: 1;
   box-sizing: border-box;
-  color: #e9eef0;
+  color: var(--ink);
   touch-action: none;
   cursor: pointer;
 }
@@ -56,7 +153,7 @@
   place-items: center;
   width: var(--icon);
   height: var(--icon);
-  color: #dbe2e5;
+  color: var(--ink-2);
 }
 
 .panel-surface .glyph svg,
@@ -68,7 +165,7 @@
 }
 
 .panel-surface .control.active .glyph {
-  color: var(--c);
+  color: var(--on);
 }
 
 /* Lamp: a tinted lens at rest, lit when active. */
@@ -88,6 +185,8 @@
 }
 
 .panel-surface .control.active .led,
+.panel-surface .control.lit .led,
+.panel-surface .control.alert .led,
 .panel-surface .control.active .pivot {
   background: var(--c);
   box-shadow:
@@ -100,11 +199,11 @@
 .panel-surface .control-toggle .face,
 .panel-surface .control-rocker .face {
   border-radius: 12px;
-  background: linear-gradient(180deg, #23282d, #1d2125);
+  background: var(--plate);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.055),
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 0 0 1.5px rgba(0, 0, 0, 0.5),
+    0 0 0 1.5px var(--edge),
     0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
@@ -112,10 +211,10 @@
 .panel-surface .control-button .face {
   padding: 4px;
   border-radius: 13px;
-  background: #090b0c;
+  background: var(--well);
   box-shadow:
-    inset 0 2px 4px #000,
-    0 1px 0 rgba(255, 255, 255, 0.09);
+    inset 0 2px 4px var(--well-shade),
+    0 1px 0 var(--lip);
 }
 
 .panel-surface .cap {
@@ -128,7 +227,7 @@
   min-height: 0;
   padding: 9px 7px 10px;
   border-radius: 9px;
-  background: linear-gradient(180deg, #414950, #323940 45%, #293036);
+  background: var(--cap);
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.2),
     inset 0 -3px 0 rgba(0, 0, 0, 0.3),
@@ -138,7 +237,7 @@
 
 .panel-surface .control-button.active .cap {
   transform: translateY(2px);
-  background: linear-gradient(180deg, #262c31, #2d343a);
+  background: var(--cap-in);
   box-shadow:
     inset 0 2px 5px rgba(0, 0, 0, 0.55),
     inset 0 0 0 1px rgba(var(--rgb), 0.3);
@@ -173,9 +272,9 @@
   place-items: center;
   height: calc(var(--icon) * 1.72);
   aspect-ratio: 1;
-  border: 4px solid #0a0c0d;
+  border: 4px solid var(--well);
   border-radius: 50%;
-  background: linear-gradient(180deg, #454d54, #2a3036);
+  background: var(--push);
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.22),
     inset 0 -3px 0 rgba(0, 0, 0, 0.28),
@@ -189,7 +288,7 @@
 }
 
 .panel-surface .control-hold.active .push {
-  background: linear-gradient(180deg, #23292e, #2f363c);
+  background: var(--cap-in);
   box-shadow:
     inset 0 3px 6px rgba(0, 0, 0, 0.6),
     0 0 0 3px var(--c),
@@ -242,10 +341,10 @@
   width: 34px;
   min-height: 0;
   border-radius: 9px;
-  background: #0a0c0d;
+  background: var(--well);
   box-shadow:
-    inset 0 2px 4px #000,
-    0 1px 0 rgba(255, 255, 255, 0.09);
+    inset 0 2px 4px var(--well-shade),
+    0 1px 0 var(--lip);
 }
 
 .panel-surface .lever {
@@ -257,7 +356,7 @@
   place-items: center;
   height: var(--lever);
   border-radius: 6px;
-  background: linear-gradient(180deg, #7f8990, #a9b2b8 22%, #7b858c 60%, #555e65);
+  background: var(--metal);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
     0 -3px 5px rgba(0, 0, 0, 0.55);
@@ -266,7 +365,7 @@
 
 .panel-surface .control-toggle.active .lever {
   top: 3px;
-  background: linear-gradient(180deg, #c3cbd0, #dbe1e4 25%, #a3adb3 65%, #78828a);
+  background: var(--metal-lit);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
     0 4px 5px rgba(0, 0, 0, 0.6);
@@ -345,10 +444,10 @@
   min-height: 0;
   padding: 3px;
   border-radius: 10px;
-  background: #090b0c;
+  background: var(--well);
   box-shadow:
-    inset 0 2px 4px #000,
-    0 1px 0 rgba(255, 255, 255, 0.09);
+    inset 0 2px 4px var(--well-shade),
+    0 1px 0 var(--lip);
 }
 
 .panel-surface .side {
@@ -357,8 +456,8 @@
   place-items: center;
   min-width: 0;
   min-height: 0;
-  color: #f0f4f5;
-  background: linear-gradient(180deg, #414950, #2b3137);
+  color: var(--ink);
+  background: var(--cap);
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.19),
     inset 0 -3px 0 rgba(0, 0, 0, 0.28);
@@ -387,8 +486,8 @@
 
 .panel-surface .side.active,
 .panel-surface .control.active .side:active {
-  color: var(--c);
-  background: linear-gradient(180deg, #1f2428, #2a3035);
+  color: var(--on);
+  background: var(--cap-in);
   box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.6);
 }
 
@@ -480,7 +579,7 @@
 /* Label: plain placard, or a titled bay when tall enough to frame other controls. */
 .panel-surface .control-label {
   z-index: 0;
-  color: var(--c);
+  color: var(--on);
   cursor: default;
 }
 
@@ -535,4 +634,1347 @@
 
 .panel-surface .control-image .glyph {
   color: #8f9ba3;
+}
+
+.panel-surface[data-ground='light'] .control-label.shape-bay .face {
+  background: rgba(20, 30, 36, 0.045);
+  box-shadow:
+    inset 0 0 0 1px rgba(20, 30, 36, 0.16),
+    inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.panel-surface[data-ground='light'] .rule {
+  background: rgba(20, 30, 36, 0.18);
+}
+
+/* ---- Shared parts of the live hardware ---- */
+
+.panel-surface .control-gauge,
+.panel-surface .control-readout,
+.panel-surface .control-lamp,
+.panel-surface .control-image {
+  cursor: default;
+}
+
+.panel-surface .control-readout .face,
+.panel-surface .control-timer .face,
+.panel-surface .control-rotary .face,
+.panel-surface .control-slider .face,
+.panel-surface .control-switch .face,
+.panel-surface .control-guarded .face,
+.panel-surface .control-gauge:not(.shape-square) .face {
+  border-radius: 12px;
+  background: var(--plate);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 0 0 1.5px var(--edge),
+    0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.panel-surface .caption {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--text);
+}
+
+.panel-surface .caption .num {
+  line-height: 1.28;
+}
+
+.panel-surface .caption .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-surface .value {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.28em;
+  font-size: var(--num);
+  white-space: nowrap;
+}
+
+.panel-surface .num {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.panel-surface .unit {
+  color: var(--ink-3);
+  font-size: max(9px, 0.56em);
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* A rule warns in red on a reading, and lights anything else in its own colour. */
+.panel-surface .control:not(.control-gauge, .control-readout) {
+  --warn: var(--rgb);
+}
+
+/* The ring sits outside the hardware so it never covers a reading. */
+.panel-surface .control.alert:not(.control-lamp)::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 15px;
+  box-shadow:
+    inset 0 0 0 2.5px rgb(var(--warn)),
+    0 0 14px 1px rgba(var(--warn), 0.6);
+  pointer-events: none;
+}
+
+.panel-surface .control-gauge.shape-square.alert::after {
+  display: none;
+}
+
+.panel-surface .control-gauge.shape-square.alert .dial::after {
+  box-shadow:
+    inset 0 0 0 3px rgb(var(--warn)),
+    0 0 16px 2px rgba(var(--warn), 0.6);
+}
+
+.panel-surface .control.flash::after,
+.panel-surface .control-gauge.flash .dial::after,
+.panel-surface .control-lamp.flash .lens::before {
+  animation: panel-flash 1s var(--phase, 0ms) infinite;
+}
+
+@keyframes panel-flash {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  60%,
+  95% {
+    opacity: 0.12;
+  }
+}
+
+.panel-surface .control.concealed {
+  visibility: hidden;
+}
+
+/* Sent, and waiting for the simulator to confirm. */
+.panel-surface .control.pending .led,
+.panel-surface .control.pending .pivot {
+  animation: panel-pending 700ms ease-in-out infinite alternate;
+}
+
+@keyframes panel-pending {
+  to {
+    background: var(--c);
+    opacity: 0.45;
+  }
+}
+
+/* A linked lamp shows the simulator's state, so a tap alone never lights it. */
+.panel-surface .control.linked.active:not(.lit, .alert) .led,
+.panel-surface .control.unknown .led {
+  background: rgba(var(--rgb), 0.2);
+  box-shadow:
+    inset 0 1px 1px rgba(0, 0, 0, 0.55),
+    0 0 0 1.5px var(--edge);
+}
+
+.panel-surface .control.unknown .led {
+  background: repeating-linear-gradient(135deg, var(--ink-3) 0 2px, transparent 2px 5px);
+}
+
+.panel-surface .control-toggle.unknown .lever {
+  top: calc(50% - var(--lever) / 2);
+  opacity: 0.45;
+}
+
+.panel-surface .control.unknown .value,
+.panel-surface .control.unknown .digits {
+  opacity: 0.55;
+}
+
+/* Touch zone over the panel's own artwork. */
+.panel-surface .transparent .face {
+  border-radius: 12px;
+  background: none;
+  box-shadow: none;
+}
+
+.panel-surface .transparent.active .face,
+.panel-surface .transparent.lit .face {
+  background: rgba(var(--rgb), 0.12);
+  box-shadow:
+    inset 0 0 0 2px var(--c),
+    0 0 14px rgba(var(--rgb), 0.45);
+}
+
+#canvas:not(.testing) .transparent .face {
+  border: 1.5px dashed rgba(var(--rgb), 0.6);
+}
+
+/* ---- Gauge ---- */
+
+.panel-surface .dial {
+  position: relative;
+  flex: none;
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  color: var(--dial-ink);
+  background: var(--bezel);
+  box-shadow:
+    0 0 0 1.5px var(--edge),
+    0 3px 7px rgba(0, 0, 0, 0.45);
+}
+
+.panel-surface .dial::before,
+.panel-surface .dial::after {
+  content: '';
+  position: absolute;
+  inset: 3.6%;
+  border-radius: 50%;
+}
+
+.panel-surface .dial::before {
+  background: var(--dial);
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+
+.panel-surface[data-theme='paper'] .dial::before {
+  box-shadow:
+    inset 0 2px 5px rgba(20, 30, 34, 0.28),
+    0 0 0 1px rgba(20, 30, 34, 0.4);
+}
+
+.panel-surface .dial::after {
+  inset: 0;
+  pointer-events: none;
+}
+
+.panel-surface .dial > *,
+.panel-surface .hand svg {
+  position: absolute;
+}
+
+.panel-surface .marks,
+.panel-surface .hand,
+.panel-surface .hand svg {
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.panel-surface .marks {
+  font-variant-numeric: tabular-nums;
+}
+
+.panel-surface .marks text {
+  fill: currentColor;
+  font-weight: 650;
+  text-anchor: middle;
+}
+
+.panel-surface .marks .cardinal {
+  fill: var(--on);
+  font-weight: 800;
+}
+
+.panel-surface .marks path {
+  fill: none;
+  stroke: currentColor;
+}
+
+.panel-surface .marks .minor {
+  opacity: 0.6;
+}
+
+.panel-surface .marks .limit {
+  stroke: rgb(var(--warn));
+}
+
+.panel-surface .hand {
+  transition: transform 140ms linear;
+}
+
+.panel-surface .hand > svg:not(.marks) {
+  fill: var(--on);
+  filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, 0.55));
+}
+
+.panel-surface .hub {
+  top: 43%;
+  left: 43%;
+  width: 14%;
+  height: 14%;
+  border-radius: 50%;
+  background: var(--rubber);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 2px 3px rgba(0, 0, 0, 0.5);
+}
+
+.panel-surface .dial .name {
+  bottom: 58.5%;
+  left: 27%;
+  width: 46%;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  opacity: 0.86;
+}
+
+.panel-surface .dial .factor {
+  top: 63%;
+  left: 25%;
+  width: 50%;
+  font-size: clamp(9px, calc(var(--d) * 0.06), 16px);
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  opacity: 0.72;
+}
+
+.panel-surface .control-gauge:not(.shape-square) .factor {
+  top: 70%;
+}
+
+.panel-surface .dial .value {
+  top: 74.5%;
+  left: 20%;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 60%;
+}
+
+.panel-surface .dial .unit {
+  color: currentColor;
+  font-size: clamp(9px, calc(var(--d) * 0.062), 16px);
+  opacity: 0.72;
+}
+
+.panel-surface .compass .value {
+  top: 41%;
+}
+
+.panel-surface .compass .name {
+  top: 59%;
+  bottom: auto;
+  left: 28%;
+  width: 44%;
+}
+
+.panel-surface .craft {
+  inset: 0;
+  color: var(--on);
+}
+
+.panel-surface .craft svg {
+  fill: currentColor;
+}
+
+/* Fixed index at the top of a turning compass card. */
+.panel-surface .lubber {
+  top: 1.5%;
+  left: 46%;
+  width: 8%;
+  height: 9%;
+  background: var(--on);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.panel-surface .control-gauge.unknown .hand {
+  opacity: 0;
+  transition: none;
+}
+
+.panel-surface .control-gauge.unknown .compass .hand {
+  opacity: 0.25;
+}
+
+.panel-surface .beside {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.panel-surface .beside .caption .name {
+  white-space: normal;
+}
+
+.panel-surface .control-gauge.shape-wide .face {
+  flex-direction: row;
+  gap: 14px;
+  padding: 8px 14px 8px 8px;
+}
+
+.panel-surface .control-gauge.shape-wide .beside,
+.panel-surface .control-gauge.shape-wide .value {
+  align-items: baseline;
+  justify-content: flex-start;
+}
+
+.panel-surface .control-gauge.shape-wide .beside {
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.panel-surface .control-gauge.shape-wide .name {
+  text-align: left;
+}
+
+.panel-surface .control-gauge.shape-tall .face {
+  gap: 4px;
+  padding: 8px;
+}
+
+.panel-surface .control-gauge.shape-tall .beside {
+  gap: 6px;
+}
+
+/* The unit follows the large number outside the dial. */
+.panel-surface .beside .unit {
+  font-size: clamp(10px, calc(var(--text) * 0.95), 20px);
+}
+
+.panel-surface .control-gauge.alert .num {
+  color: rgb(var(--warn));
+}
+
+/* ---- Readout and stopwatch ---- */
+
+.panel-surface .control-readout .face {
+  padding: 5px;
+}
+
+.panel-surface .screen {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 5%;
+  min-width: 0;
+  min-height: 0;
+  padding: 7px 10px 9px;
+  overflow: hidden;
+  border-radius: 8px;
+  color: var(--glass-ink);
+  background: var(--glass);
+  box-shadow:
+    inset 0 2px 6px #000,
+    inset 0 0 0 1px rgba(0, 0, 0, 0.7),
+    0 1px 0 var(--lip);
+}
+
+/* One soft reflection along the top of the glass. */
+.panel-surface .screen::after,
+.panel-surface .lens::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 58%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.015));
+  pointer-events: none;
+}
+
+.panel-surface .screen .caption {
+  justify-content: flex-start;
+}
+
+.panel-surface .screen .glyph,
+.panel-surface .control.active .screen .glyph {
+  color: inherit;
+}
+
+.panel-surface .screen .unit {
+  margin-left: auto;
+  color: inherit;
+  font-size: 0.95em;
+}
+
+.panel-surface .digits {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  color: var(--c);
+}
+
+.panel-surface .ghost {
+  fill: currentColor;
+  opacity: 0.085;
+}
+
+.panel-surface .lit-segments {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-opacity: 0.22;
+  stroke-width: 5;
+  paint-order: stroke;
+}
+
+.panel-surface .control-readout.alert .digits {
+  color: rgb(var(--warn));
+}
+
+.panel-surface .control-readout.shape-low .screen {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px;
+}
+
+.panel-surface .control-readout.shape-low .caption {
+  display: contents;
+}
+
+.panel-surface .control-readout.shape-low .name {
+  flex: 0 1 auto;
+}
+
+.panel-surface .control-readout.shape-low .digits {
+  align-self: stretch;
+  order: 1;
+}
+
+.panel-surface .control-readout.shape-low .unit {
+  order: 2;
+  margin: 0;
+  font-size: var(--text);
+}
+
+.panel-surface .control-timer .face {
+  gap: 6px;
+  padding: 6px;
+}
+
+.panel-surface .keys {
+  display: flex;
+  flex: 0 0 36%;
+  align-self: stretch;
+  gap: 5px;
+  min-height: 0;
+}
+
+.panel-surface .control-timer .side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 8px;
+}
+
+.panel-surface .control-timer .side svg {
+  flex: none;
+  width: clamp(16px, calc(var(--text) * 1.45), 28px);
+}
+
+.panel-surface .idle,
+.panel-surface .busy {
+  display: grid;
+}
+
+.panel-surface .control-timer:not(.running) .busy,
+.panel-surface .control-timer.running .idle {
+  display: none;
+}
+
+.panel-surface .control-timer.running .side[data-side='start'] {
+  color: var(--on);
+}
+
+.panel-surface .word {
+  font-size: var(--word);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.panel-surface .control-timer.shape-wide .face {
+  flex-direction: row;
+}
+
+.panel-surface .control-timer.shape-wide .keys {
+  flex: 0 0 34%;
+}
+
+.panel-surface .control-timer.shape-tall .keys {
+  flex: 0 0 48%;
+  flex-direction: column;
+}
+
+.panel-surface .control-timer.shape-tall .digits {
+  max-height: 60%;
+  margin: auto 0;
+}
+
+/* ---- Lamp ---- */
+
+.panel-surface .control-lamp .face {
+  padding: 4px;
+  border-radius: 9px;
+  background: var(--well);
+  box-shadow:
+    inset 0 2px 4px var(--well-shade),
+    0 1px 0 var(--lip);
+}
+
+.panel-surface .lens {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+  padding: 3px 7px;
+  overflow: hidden;
+  border-radius: 6px;
+  color: var(--glass-ink);
+  background: var(--lens);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(var(--rgb), 0.3),
+    inset 0 2px 5px rgba(0, 0, 0, 0.6);
+}
+
+/* The light behind the legend. A separate layer lets it flash while the legend stays readable. */
+.panel-surface .lens::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.42), transparent 72%) var(--c);
+  opacity: 0;
+}
+
+.panel-surface .lens > * {
+  position: relative;
+}
+
+.panel-surface .lens .glyph {
+  color: inherit;
+}
+
+.panel-surface .control-lamp.lit .lens {
+  color: var(--legend);
+}
+
+.panel-surface .control-lamp.lit .face {
+  box-shadow:
+    inset 0 2px 4px var(--well-shade),
+    0 0 18px 1px rgba(var(--rgb), 0.5);
+}
+
+.panel-surface .control-lamp.lit .lens::before {
+  opacity: 1;
+}
+
+.panel-surface .control-lamp.flash .lens {
+  animation: panel-legend 1s var(--phase, 0ms) infinite;
+}
+
+@keyframes panel-legend {
+  0%,
+  55% {
+    color: var(--legend);
+  }
+  60%,
+  95% {
+    color: var(--c);
+  }
+}
+
+.panel-surface .control-lamp.unknown .lens {
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 3px, transparent 3px 9px), var(--lens);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.14);
+}
+
+.panel-surface .control-lamp.shape-wide .lens {
+  flex-direction: row;
+  gap: 10px;
+}
+
+/* ---- Rotary ---- */
+
+.panel-surface .control-rotary .face,
+.panel-surface .control-switch .face {
+  gap: 6px;
+  padding: 9px 8px 8px;
+}
+
+.panel-surface .beside-value .caption {
+  align-self: stretch;
+  justify-content: flex-start;
+  padding: 0 4px;
+}
+
+.panel-surface .beside-value .caption .value {
+  margin-left: auto;
+}
+
+.panel-surface .control:not(.beside-value) > .face > .caption {
+  flex-wrap: wrap;
+}
+
+.panel-surface .control:not(.beside-value) > .face > .caption .value {
+  flex-basis: 100%;
+}
+
+.panel-surface .well {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  justify-content: space-between;
+  gap: 3px;
+  min-height: 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--well);
+  box-shadow:
+    inset 0 2px 4px var(--well-shade),
+    0 1px 0 var(--lip);
+}
+
+/* The knob covers the middle, so each mark sits in the part of its key left showing. */
+.panel-surface .well .side svg {
+  width: clamp(12px, calc(var(--knob) * 0.2), 26px);
+}
+
+.panel-surface .well .side:first-child {
+  justify-items: start;
+  padding-left: 5px;
+}
+
+.panel-surface .well .side:nth-child(2) {
+  border-radius: 2px 7px 7px 2px;
+  justify-items: end;
+  padding-right: 5px;
+}
+
+.panel-surface .knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: var(--knob);
+  height: var(--knob);
+  margin: calc(var(--knob) / -2) 0 0 calc(var(--knob) / -2);
+  border-radius: 50%;
+  background: var(--well);
+  box-shadow: 0 0 0 3px var(--well);
+  touch-action: none;
+  cursor: ns-resize;
+}
+
+.panel-surface .ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.panel-surface .ring path {
+  fill: none;
+  stroke: rgba(var(--rgb), 0.24);
+  stroke-width: 5;
+}
+
+.panel-surface .ring .ring-lit {
+  stroke: var(--c);
+  stroke-dasharray: 0 200;
+}
+
+.panel-surface .control.unknown .ring-lit,
+.panel-surface .control.unknown .mark {
+  opacity: 0;
+}
+
+.panel-surface .dome {
+  position: relative;
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, #3d454b 0 5deg, #15181a 5deg 10deg);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.6);
+  transition: transform 110ms ease-out;
+}
+
+.panel-surface[data-theme='night'] .dome {
+  background: repeating-conic-gradient(from 0deg, #2b2120 0 5deg, #0f0b0b 5deg 10deg);
+}
+
+/* The cap highlight stays put while the knurled skirt turns under it. */
+.panel-surface .knob::after {
+  content: '';
+  position: absolute;
+  inset: 17%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #545e66, #2b3136 70%, #22272b);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
+    0 1px 3px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.panel-surface[data-theme='night'] .knob::after {
+  background: linear-gradient(180deg, #382b29, #1d1615 70%, #171110);
+}
+
+.panel-surface .index {
+  position: absolute;
+  inset: 9%;
+  z-index: 1;
+  transition: transform 110ms ease-out;
+  pointer-events: none;
+}
+
+.panel-surface .mark {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 2.5px);
+  width: 5px;
+  height: 36%;
+  border-radius: 2px;
+  background: var(--c);
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.6);
+}
+
+.panel-surface .control-rotary:not(.linked) .well:has([data-side='plus'].active) .dome {
+  transform: rotate(20deg);
+}
+
+.panel-surface .control-rotary:not(.linked) .well:has([data-side='minus'].active) .dome {
+  transform: rotate(-20deg);
+}
+
+.panel-surface .control-rotary.shape-wide .face,
+.panel-surface .control-switch.shape-wide .face,
+.panel-surface .control-guarded.shape-wide .face {
+  flex-direction: row;
+  gap: 10px;
+  padding: 8px;
+}
+
+.panel-surface .shape-wide:not(.control-gauge) > .face > .caption {
+  flex: 0 0 36%;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+
+.panel-surface .shape-wide > .face > .caption .name {
+  white-space: normal;
+}
+
+.panel-surface .shape-wide:not(.control-gauge) > .face > .caption .value {
+  flex-basis: auto;
+}
+
+.panel-surface .control-rotary.shape-tall .well {
+  flex-direction: column;
+}
+
+.panel-surface .control-rotary.shape-tall .side:first-child {
+  place-items: start center;
+  padding: 10px 0 0;
+  border-radius: 7px 7px 2px 2px;
+}
+
+.panel-surface .control-rotary.shape-tall .side:nth-child(2) {
+  place-items: end center;
+  padding: 0 0 10px;
+  border-radius: 2px 2px 7px 7px;
+}
+
+/* ---- Slider ---- */
+
+.panel-surface .control-slider .face {
+  display: grid;
+  grid-template: 'caption caption' auto 'track plus' 1fr 'track minus' 1fr / 1.25fr 1fr;
+  align-items: stretch;
+  gap: 5px 6px;
+  padding: 9px 8px 8px;
+}
+
+.panel-surface .control-slider .caption {
+  grid-area: caption;
+}
+
+.panel-surface .control-slider .side {
+  grid-area: minus;
+  min-height: 0;
+  border-radius: 8px;
+}
+
+.panel-surface .control-slider .side[data-side='plus'] {
+  grid-area: plus;
+}
+
+.panel-surface .control-slider .side svg {
+  width: clamp(16px, calc(var(--text) * 1.7), 34px);
+}
+
+.panel-surface .track {
+  --grip: clamp(18px, calc(var(--text) * 1.9), 40px);
+  position: relative;
+  grid-area: track;
+  justify-self: stretch;
+  min-height: 0;
+  border-radius: 9px;
+  background: var(--well);
+  box-shadow:
+    inset 0 2px 4px var(--well-shade),
+    0 1px 0 var(--lip);
+  touch-action: none;
+  cursor: ns-resize;
+}
+
+/* The scale runs between the two end positions of the lever's index line. */
+.panel-surface .travel {
+  --at: 0.5;
+  position: absolute;
+  inset: calc(var(--grip) / 2 + 4px) 6px;
+}
+
+.panel-surface .travel svg {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 24%;
+  height: 100%;
+  overflow: visible;
+  color: var(--glass-ink);
+}
+
+.panel-surface[data-theme='paper'] .travel svg {
+  color: #2f3a40;
+}
+
+.panel-surface .travel path {
+  stroke: currentColor;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.panel-surface .travel .minor {
+  opacity: 0.6;
+}
+
+.panel-surface .channel {
+  position: absolute;
+  inset: calc(var(--grip) / -2 + 3px) auto calc(var(--grip) / -2 + 3px) calc(63% - 4px);
+  width: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #020303;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.panel-surface .fill {
+  position: absolute;
+  inset: calc((1 - var(--at)) * 100%) 0 0;
+  background: var(--c);
+}
+
+.panel-surface .throttle {
+  position: absolute;
+  top: calc((1 - var(--at)) * 100% - var(--grip) / 2);
+  left: 28%;
+  right: 0;
+  height: var(--grip);
+  border-radius: 6px;
+  background: var(--metal);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 4px 6px rgba(0, 0, 0, 0.6);
+  transition: top 110ms linear;
+}
+
+.panel-surface .throttle .grip {
+  position: absolute;
+  inset: 3px 12%;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--c), var(--c)) center / 100% 3px no-repeat,
+    repeating-linear-gradient(180deg, #15181a 0 2px, #353c42 2px 4px);
+}
+
+.panel-surface .control-slider.unknown .throttle {
+  opacity: 0.4;
+}
+
+.panel-surface .control-slider.unknown .fill {
+  display: none;
+}
+
+.panel-surface .control-slider:not(.linked) .side[data-side='plus'].active ~ .track .travel {
+  --at: 0.62;
+}
+
+.panel-surface .control-slider:not(.linked) .face:has([data-side='minus'].active) .travel {
+  --at: 0.38;
+}
+
+.panel-surface .control-slider.shape-tall .face {
+  grid-template: 'caption' auto 'plus' minmax(34px, 15%) 'track' 1fr 'minus' minmax(34px, 15%) / 1fr;
+}
+
+.panel-surface .control-slider.shape-wide .face {
+  grid-template: 'caption track plus' 1fr 'caption track minus' 1fr / 36% 1.2fr 1fr;
+  gap: 5px 8px;
+  padding: 8px;
+}
+
+.panel-surface .control-slider.shape-mini .face {
+  grid-template: 'track plus' 1fr 'track minus' 1fr / 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+}
+
+/* ---- Three-position switch ---- */
+
+.panel-surface .gate {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+  border-radius: 10px;
+  background: var(--well);
+  box-shadow:
+    inset 0 2px 4px var(--well-shade),
+    0 1px 0 var(--lip);
+}
+
+.panel-surface .gate .side {
+  align-items: end;
+  padding: 0 0 7%;
+  border-radius: 8px;
+  color: var(--glass-ink);
+  background: none;
+  box-shadow: none;
+}
+
+.panel-surface[data-theme='paper'] .gate .side {
+  color: #2f3a40;
+}
+
+.panel-surface .gate .side svg {
+  width: clamp(16px, calc(var(--text) * 1.6), 34px);
+}
+
+.panel-surface .zero {
+  width: clamp(9px, calc(var(--text) * 0.8), 18px);
+  aspect-ratio: 1;
+  margin-bottom: clamp(3px, calc(var(--text) * 0.35), 8px);
+  border: 2.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.panel-surface .gate .side[aria-checked='true'] {
+  color: var(--c);
+}
+
+.panel-surface[data-theme='paper'] .gate .side[aria-checked='true'] {
+  color: var(--on);
+}
+
+.panel-surface .rail {
+  position: absolute;
+  inset: 5px 5px 38%;
+  border-radius: 7px;
+  background: linear-gradient(180deg, transparent 38%, rgba(0, 0, 0, 0.75) 38% 62%, transparent 62%);
+  pointer-events: none;
+}
+
+.panel-surface .bat {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% / 3);
+  display: grid;
+  place-items: center;
+  width: calc(100% / 3);
+  border-radius: 7px;
+  background: var(--metal-lit);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 0 0 1px rgba(0, 0, 0, 0.5),
+    0 4px 6px rgba(0, 0, 0, 0.6);
+  transition:
+    left 90ms ease-out,
+    top 90ms ease-out;
+}
+
+.panel-surface .bat .grip {
+  width: 10px;
+  height: 52%;
+  border-width: 0 2.5px;
+}
+
+.panel-surface [data-position='minus'] .bat {
+  left: 0;
+}
+
+.panel-surface [data-position='plus'] .bat {
+  left: calc(200% / 3);
+}
+
+.panel-surface .control-switch.shape-tall .gate {
+  flex-direction: column;
+}
+
+.panel-surface .control-switch.shape-tall .gate .side {
+  place-items: center end;
+  padding: 0 9% 0 0;
+}
+
+.panel-surface .control-switch.shape-tall .zero {
+  margin: 0 clamp(3px, calc(var(--text) * 0.35), 8px) 0 0;
+}
+
+.panel-surface .control-switch.shape-tall .rail {
+  inset: 5px 42% 5px 5px;
+  background: linear-gradient(90deg, transparent 38%, rgba(0, 0, 0, 0.75) 38% 62%, transparent 62%);
+}
+
+.panel-surface .control-switch.shape-tall .bat {
+  top: calc(100% / 3);
+  bottom: auto;
+  left: 0;
+  width: 100%;
+  height: calc(100% / 3);
+}
+
+.panel-surface .control-switch.shape-tall .bat .grip {
+  width: 56%;
+  height: 10px;
+  border-width: 2.5px 0;
+}
+
+.panel-surface .shape-tall[data-position='plus'] .bat {
+  top: 0;
+}
+
+.panel-surface .shape-tall[data-position='minus'] .bat {
+  top: calc(200% / 3);
+}
+
+/* ---- Guarded button ---- */
+
+.panel-surface .control-guarded .face {
+  gap: 7px;
+  padding: 8px 8px 9px;
+}
+
+.panel-surface .nest {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+  border-radius: 9px;
+  background: var(--well);
+  box-shadow:
+    inset 0 2px 4px var(--well-shade),
+    0 1px 0 var(--lip);
+  perspective: 1100px;
+}
+
+.panel-surface .core {
+  position: absolute;
+  inset: 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8%;
+  border-radius: 7px;
+  background: var(--cap);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.3);
+}
+
+.panel-surface .guard {
+  position: absolute;
+  inset: 2px 2px 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5%;
+  border-radius: 7px;
+  color: #fff;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.26), transparent 14%) top / 100% 100% no-repeat,
+    linear-gradient(180deg, #d23a2f, #a51d16 60%, #871510);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.16),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.28),
+    0 3px 6px rgba(0, 0, 0, 0.6);
+  backface-visibility: hidden;
+  transform-origin: 50% 0;
+  transition: transform 160ms ease-out;
+}
+
+.panel-surface[data-theme='night'] .guard {
+  color: #f0b3a2;
+  background: linear-gradient(180deg, #74201a, #5a130f 60%, #470d0a);
+}
+
+.panel-surface .guard .glyph,
+.panel-surface .control.active .guard .glyph {
+  color: inherit;
+}
+
+.panel-surface .guard .word {
+  font-size: clamp(10px, calc(var(--icon) * 0.44), 20px);
+  letter-spacing: 0.1em;
+}
+
+/* Lifts for as long as the hold takes, then stays open while the action runs. */
+.panel-surface .control-guarded.arming .guard {
+  transform: rotateX(52deg);
+  transition: transform var(--guard-ms) linear;
+}
+
+.panel-surface .control-guarded.active .guard {
+  transform: rotateX(82deg);
+}
+
+.panel-surface .control-guarded.active .guard > * {
+  opacity: 0;
+}
+
+.panel-surface .control-guarded.active .core {
+  background: var(--cap-in);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 2px var(--c),
+    0 0 14px rgba(var(--rgb), 0.5);
+}
+
+.panel-surface .fuse {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  left: 7px;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.72);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+  opacity: 0;
+}
+
+.panel-surface .fuse::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.panel-surface[data-theme='night'] .fuse::before {
+  background: var(--ink);
+}
+
+.panel-surface .arming .fuse {
+  opacity: 1;
+}
+
+.panel-surface .arming .fuse::before {
+  transform: none;
+  transition: transform var(--guard-ms) linear;
+}
+
+.panel-surface .control-guarded.shape-wide .nest {
+  flex: 0 0 50%;
+}
+
+.panel-surface .control-guarded.shape-wide .name {
+  flex: 1;
+  text-align: left;
+}
+
+/* ---- Small versions keep the hardware and drop the caption ---- */
+
+.panel-surface .shape-mini > .face > .caption,
+.panel-surface .shape-mini .screen .caption,
+.panel-surface .tiny .factor,
+.panel-surface .tiny .unit,
+.panel-surface .shape-mini .nest ~ .name,
+.panel-surface .shape-mini .core .led,
+.panel-surface .shape-mini .guard .glyph + .word {
+  display: none;
+}
+
+.panel-surface .control-rotary.shape-mini .face,
+.panel-surface .control-switch.shape-mini .face,
+.panel-surface .control-guarded.shape-mini .face,
+.panel-surface .control-timer.shape-mini .face {
+  gap: 3px;
+  padding: 3px;
+}
+
+.panel-surface .control-readout.shape-mini .screen {
+  padding: 5px 7px;
+}
+
+.panel-surface .shape-mini .well .side {
+  padding: 0;
+}
+
+.panel-surface .shape-mini .well .side svg {
+  width: min(13px, 60%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-surface .hand,
+  .panel-surface .dome,
+  .panel-surface .index,
+  .panel-surface .throttle,
+  .panel-surface .bat,
+  .panel-surface .lever,
+  .panel-surface .guard {
+    transition: none;
+  }
+
+  .panel-surface .control-guarded.arming .guard {
+    transform: none;
+  }
+
+  .panel-surface .control.flash::after,
+  .panel-surface .control.flash .dial::after,
+  .panel-surface .control.flash .lens,
+  .panel-surface .control.flash .lens::before,
+  .panel-surface .control.pending .led,
+  .panel-surface .control.pending .pivot {
+    animation: none;
+  }
 }

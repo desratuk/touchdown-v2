@@ -1,0 +1,260 @@
+.gallery {
+  width: min(480px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--rail);
+  color: #e8ebee;
+  line-height: 1.45;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+.gallery[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.gallery-browser {
+  width: min(1120px, calc(100vw - 48px));
+  height: min(760px, calc(100vh - 48px));
+}
+
+.gallery [hidden] {
+  display: none;
+}
+
+.gallery :is(h2, h3, p) {
+  margin: 0;
+}
+
+.gallery p {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.gallery > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.gallery h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.gallery button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.gallery footer {
+  flex: none;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px;
+}
+
+.gallery footer button {
+  min-width: 0;
+  padding: 0 14px;
+}
+
+.gallery button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Browser */
+.gallery-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  min-height: 0;
+}
+
+.gallery-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 8px;
+  padding: 16px;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+.gallery .gallery-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  height: auto;
+  padding: 8px;
+  text-align: left;
+  white-space: normal;
+}
+
+.gallery-card strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.gallery .gallery-card[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #5ce5bc15;
+}
+
+.gallery-thumb {
+  position: relative;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gallery-card .gallery-thumb {
+  aspect-ratio: 25 / 16;
+  margin-bottom: 6px;
+}
+
+.gallery-thumb > .panel-surface {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 10px;
+  isolation: isolate;
+}
+
+.gallery-thumb * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.gallery-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  overflow-y: auto;
+}
+
+.gallery-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gallery h3 {
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+
+.gallery-source {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.gallery-stage {
+  flex: 1 0 220px;
+  min-height: 0;
+}
+
+.gallery-stage .gallery-thumb {
+  height: 100%;
+}
+
+.gallery-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gallery-tabs button {
+  max-width: 100%;
+  border-color: var(--line);
+}
+
+.gallery-tabs button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.gallery .gallery-error {
+  flex: none;
+  padding: 10px 20px;
+  border-top: 1px solid #6b3236;
+  background: #2c1a1c;
+  color: #ffc9cb;
+}
+
+/* Export */
+.gallery-share form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.gallery-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 12px 20px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.gallery-choice:hover {
+  background: #ffffff0d;
+}
+
+.gallery-choice:has(:checked) {
+  border-color: var(--accent);
+}
+
+.gallery-choice:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.gallery-choice input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.gallery-choice input:focus {
+  outline: none;
+}
+
+.gallery-choice > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gallery-choice > span > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gallery-share form > p {
+  padding: 12px 20px 16px;
+}

@@ -45,7 +45,7 @@ function makeProfile() {
   return { id: 'profile', name: 'Profile', panels }
 }
 
-async function start(t, target = TARGET) {
+async function start(t, target = TARGET, options = {}) {
   const host = { front: TARGET, keys: [], devices: [] }
   const native = {
     foreground: () => host.front,
@@ -56,6 +56,7 @@ async function start(t, target = TARGET) {
   }
   host.server = await broadcast({
     profile: makeProfile(),
+    ...options,
     address: '127.0.0.1',
     target,
     native,
@@ -75,7 +76,7 @@ async function start(t, target = TARGET) {
     sockets.push(ws)
     return ws
   }
-  host.join = async (n) => {
+  host.join = async (n, deviceKey) => {
     const ws = host.socket()
     const device = {
       ws,
@@ -94,7 +95,7 @@ async function start(t, target = TARGET) {
     }
     ws.on('message', (raw) => device.messages.push(JSON.parse(raw)))
     await once(ws, 'open', { signal: AbortSignal.timeout(LIMIT) })
-    device.send({ type: 'join', token: host.token })
+    device.send({ type: 'join', token: host.token, deviceKey })
     if (n) device.view(`panel${n}`, `main${n}`)
     await device.settle()
     assert.equal(device.messages[0].type, 'ready')
@@ -324,6 +325,7 @@ test('remote assets and keepalive are served without exposing desktop files', as
     '/',
     '/remote.css',
     '/remote.js',
+    '/dashboard.js',
     '/panel.css',
     '/panel.js',
     '/lucide.js',
@@ -336,4 +338,169 @@ test('remote assets and keepalive are served without exposing desktop files', as
   assert.equal((await fetch(origin + '/remote.css', { method: 'HEAD' })).status, 200)
   for (const file of ['/main.js', '/native.js', '/index.html', '/workspace.json'])
     assert.equal((await fetch(origin + file)).status, 404)
+})
+
+function aircraft() {
+  const profile = makeProfile()
+  profile.source = 'xplane'
+  const controls = profile.panels[0].pages[0].controls
+  Object.assign(
+    controls.find((c) => c.id === 'gear'),
+    { field: 'gearHandle', command: 'gearDown', altCommand: 'gearUp' },
+  )
+  controls.push(control('elapsed', 'timer'), control('rpm', 'gauge', ['KeyX']), {
+    ...control('lighting', 'switch', ['KeyL'], ['KeyR']),
+    centerKeys: ['KeyC'],
+  })
+  return profile
+}
+function simulator() {
+  const commands = []
+  let events,
+    closed = false
+  return {
+    commands,
+    get closed() {
+      return closed
+    },
+    provider(callbacks) {
+      events = callbacks
+      events.status('connected', 'Ready')
+      events.publish({ airspeed: 133, gearHandle: 1, gear: 100, lap: 4, fuel: NaN, unknown: 7 })
+      return {
+        command: (name) => commands.push(name),
+        close: () => {
+          closed = true
+        },
+      }
+    },
+    publish: (data) => events.publish(data),
+    lost: () => events.status('disconnected', 'Flight ended'),
+  }
+}
+
+test('live telemetry goes to every screen, and a direct action needs host permission and fresh data', async (t) => {
+  const sim = simulator()
+  const host = await start(t, null, {
+    source: 'xplane',
+    direct: true,
+    profile: aircraft(),
+    provider: sim.provider,
+  })
+  const first = await host.join(1)
+  const second = await host.join(1)
+  for (const d of [first, second]) {
+    const ready = d.messages[0]
+    assert.equal(ready.simulation, false)
+    assert.equal(ready.source, 'xplane')
+    assert.deepEqual(ready.frame.values, { airspeed: 133, gearHandle: 1, gear: 100 })
+  }
+  first.send({ type: 'down', id: 'gear', command: 'com1Swap', side: 'center' })
+  first.up('gear')
+  await first.settle()
+  assert.deepEqual(sim.commands, ['gearUp'])
+  assert.deepEqual(host.keys, [])
+  assert.equal(host.devices[0].last.command, 'gearUp')
+  sim.publish({ gearHandle: 0, gear: 75 })
+  await until(
+    () => second.messages.some((m) => m.frame?.values.gear === 75 && !m.frame.pending.length),
+    'a confirmed update',
+  )
+  sim.lost()
+  await until(() => first.messages.at(-1).feed?.state === 'disconnected', 'data loss')
+  assert.deepEqual(first.messages.at(-1).frame.values, {})
+  first.down('gear')
+  first.down('hold1')
+  await first.settle()
+  assert.equal(first.errors().length, 2)
+  assert.match(first.errors()[1].message, /Keyboard output is off/)
+  assert.deepEqual(sim.commands, ['gearUp'])
+  host.server.close()
+  assert.equal(sim.closed, true)
+})
+test('display-only mode never sends a command or key, and allows local stopwatches', async (t) => {
+  const sim = simulator()
+  const host = await start(t, null, { source: 'xplane', profile: aircraft(), provider: sim.provider })
+  const d = await host.join(1)
+  d.down('gear')
+  d.up('gear')
+  d.down('hold1')
+  d.down('elapsed', 'bad')
+  d.down('rpm')
+  await d.settle()
+  assert.equal(d.errors().length, 2)
+  assert.deepEqual(sim.commands, [])
+  assert.deepEqual(host.keys, [])
+  assert.equal(host.devices[0].last, undefined)
+  d.down('elapsed', 'start')
+  await d.settle()
+  assert.equal(host.devices[0].last.timer, 'Started')
+  assert.equal(d.messages.at(-1).frame.timers.elapsed.running, true)
+})
+test('demo commands respond on every screen without connecting to a game', async (t) => {
+  const host = await start(t, null, {
+    source: 'demo',
+    profile: aircraft(),
+    provider: () => assert.fail('unexpected game connection'),
+  })
+  const [a, b] = [await host.join(1), await host.join(1)]
+  a.down('gear')
+  a.up('gear')
+  await until(() => b.messages.some((m) => m.frame?.values.gear === 0), 'demo gear retraction')
+  assert.equal(a.messages.find((m) => m.type === 'test').command, 'gearUp')
+  assert.deepEqual(host.keys, [])
+  await assert.rejects(start(t, TARGET, { source: 'demo' }), /cannot send input/)
+  await assert.rejects(start(t, null, { source: 'demo', direct: true }), /cannot send input/)
+  await assert.rejects(start(t, null, { source: 'xplane', profile: makeProfile() }), /data source/)
+})
+test('switch positions and timer reset are shared, only configured sides operate', async (t) => {
+  const host = await start(t, TARGET, { source: 'none', profile: { ...aircraft(), source: 'none' } })
+  const d = await host.join(1)
+  d.down('lighting', 'center')
+  d.up('lighting', 'center')
+  d.down('lighting', 'other')
+  d.down('elapsed', 'start')
+  d.down('rpm')
+  await d.settle()
+  const late = await host.join(1)
+  assert.deepEqual(late.messages[0].frame.positions, { lighting: 'center' })
+  assert.ok(late.messages[0].frame.timers.elapsed.running)
+  late.down('elapsed', 'reset')
+  await late.settle()
+  await until(() => host.keys.length === 2, 'centre key release')
+  assert.deepEqual(host.keys, ['+KeyC', '-KeyC'])
+  assert.deepEqual(d.messages.at(-1).frame.timers, {})
+})
+test('names, panels and pages survive a new broadcast without retaining session secrets', async (t) => {
+  const fs = require('node:fs'),
+    os = require('node:os'),
+    path = require('node:path')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'touchdown-devices-'))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const store = require('../devices')
+  const file = path.join(dir, 'devices.json')
+  const host = await start(t, 0, { preferences: store(file) })
+  const d = await host.join(2, 'tablet_1234')
+  const tab = await host.join(4, 'tablet_1234')
+  const id = d.messages[0].device
+  host.server.rename(id, 'Right seat')
+  host.server.identify(id)
+  await d.settle()
+  assert.equal(d.messages.find((m) => m.type === 'named').name, 'Right seat')
+  assert.ok(d.messages.some((m) => m.type === 'identify'))
+  assert.ok(!tab.messages.some((m) => m.type === 'identify'))
+  d.view('panel2', 'other2')
+  await d.settle()
+  const closed = once(d.ws, 'close')
+  host.server.disconnect(id)
+  assert.equal((await closed)[0], 1008)
+  host.server.close()
+  assert.equal(fs.readFileSync(file, 'utf8').includes(host.token), false)
+  const restored = await start(t, 0, { preferences: store(file) })
+  assert.notEqual(host.token, restored.token)
+  const ready = (await restored.join(0, 'tablet_1234')).messages[0]
+  assert.equal(ready.deviceName, 'Right seat')
+  assert.equal(ready.preferredPanelId, 'panel2')
+  assert.equal(ready.preferredPageId, 'other2')
+  assert.equal((await restored.join(0, 'different1234')).messages[0].preferredPanelId, undefined)
 })

@@ -7,6 +7,7 @@ const {
   powerSaveBlocker,
   powerMonitor,
   clipboard,
+  shell,
 } = require('electron')
 const os = require('node:os')
 const path = require('node:path')
@@ -15,6 +16,7 @@ const qr = require('qrcode')
 const workspace = require('./workspace')
 const { codes, open } = require('./native')
 const broadcast = require('./server')
+const devices = require('./devices')
 let host,
   win,
   blocker,
@@ -35,6 +37,7 @@ function addresses() {
 }
 app.whenReady().then(() => {
   const file = path.join(app.getPath('userData'), 'workspace.json')
+  const preferences = devices(path.join(app.getPath('userData'), 'devices.json'))
   const native = ['darwin', 'win32'].includes(process.platform) ? open() : null
   async function apps() {
     return native
@@ -60,11 +63,19 @@ app.whenReady().then(() => {
       })
       return filePaths[0] ? workspace.load(filePaths[0]) : null
     },
+    async guide() {
+      const guide = path.join(app.getPath('userData'), 'Touchdown-User-Guide.html')
+      fs.copyFileSync(path.join(__dirname, 'ui', 'guide.html'), guide)
+      const error = await shell.openPath(guide)
+      if (error) throw Error(error)
+    },
     setup: async () => ({ addresses: addresses(), apps: await apps() }),
-    async start({ profile, address, target }) {
+    async start({ profile, address, target, source, direct }) {
       workspace.validate({ version: 1, profiles: [profile] })
       if (host || !addresses().some((a) => a.address === address))
         throw Error('Check the selected network and try again.')
+      if (typeof direct !== 'boolean' || (source !== 'demo' && source !== (profile.source || 'none')))
+        throw Error('Check your output settings.')
       const request = ++session
       if (target) {
         if (!(await apps()).some((a) => a.pid === target))
@@ -76,7 +87,15 @@ app.whenReady().then(() => {
         profile,
         address,
         target,
+        source,
+        direct,
         native,
+        preferences,
+        // A stable origin lets the browser remember its device ID between broadcasts.
+        port: 41789,
+        feed: (sample) => {
+          if (session === request) win.webContents.send('feed', sample)
+        },
         update: (devices) => win.webContents.send('devices', devices),
       })
       if (session !== request) {
@@ -85,11 +104,14 @@ app.whenReady().then(() => {
       }
       host = next
       blocker = powerSaveBlocker.start('prevent-app-suspension')
-      return host.url
+      return { url: host.url }
     },
     qr: (url) => qr.toDataURL(url, { margin: 2, width: 260 }),
     copy: (text) => clipboard.writeText(text),
     assign: ({ id, panel }) => host?.assign(id, panel),
+    rename: ({ id, name }) => host?.rename(id, name),
+    identify: ({ id }) => host?.identify(id),
+    disconnect: ({ id }) => host?.disconnect(id),
     stop,
   }
   for (const [key, fn] of Object.entries(handlers))

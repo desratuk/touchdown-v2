@@ -4,6 +4,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { validate, save, load } = require('../workspace')
+const Dashboard = require('../ui/dashboard')
 
 const png = 'data:image/png;base64,iVBORw0KGgo='
 const control = (extra) => ({
@@ -61,7 +62,8 @@ test('rejects invalid controls with their path', () => {
     ['id', 'has space'],
     ['id', ''],
     ['id', 'a'.repeat(65)],
-    ['type', 'slider'],
+    ['type', 'unknown'],
+    ['type', 'toString'],
     ['label', null],
     ['label', 'a'.repeat(201)],
     ['x', -1],
@@ -86,6 +88,142 @@ test('rejects invalid controls with their path', () => {
       (error) => error.message.includes(`controls[0].${field}`),
       `${field}: ${String(value).slice(0, 40)}`,
     )
+})
+
+const rule = (extra) => ({ field: 'gear', op: '>=', value: 100, pageId: 'page', ...extra })
+const threshold = (extra) => ({ field: 'fuel', op: '<', value: 10, effect: 'flash', ...extra })
+function panelWith(extra) {
+  const value = workspace()
+  Object.assign(value.profiles[0].panels[0], extra)
+  return value
+}
+
+test('accepts every control type, source, field and command', () => {
+  for (const type of Object.keys(Dashboard.types)) validate(workspace({ type }))
+  for (const field of ['', ...Object.keys(Dashboard.fields)]) validate(workspace({ field }))
+  for (const command of ['', ...Object.keys(Dashboard.commands)])
+    validate(workspace({ command, altCommand: command, centerCommand: command }))
+  for (const source of Object.keys(Dashboard.sources)) {
+    // Fields and commands of another source stay valid, so switching source never blocks saving.
+    const value = workspace({
+      field: 'altitude',
+      command: 'gearDown',
+      threshold: threshold({ field: 'rpm' }),
+    })
+    value.profiles[0].source = source
+    validate(value)
+  }
+})
+
+test('saves and loads all optional fields', (t) => {
+  const value = workspace({
+    type: 'switch',
+    group: 'gear-group',
+    locked: true,
+    transparent: false,
+    centerKeys: ['KeyG'],
+    field: 'gear',
+    min: -1e9,
+    max: 1e9,
+    decimals: 4,
+    unit: 'a'.repeat(16),
+    threshold: threshold(),
+    guardMs: 350,
+    command: 'gearDown',
+    altCommand: 'gearUp',
+    centerCommand: '',
+  })
+  value.profiles[0].source = 'xplane'
+  const panel = value.profiles[0].panels[0]
+  Object.assign(panel, { wallpaper: png, font: 'mono', theme: 'night', rules: Array(16).fill(rule()) })
+  panel.pages[0].controls.push(control({ id: 'second', group: 'gear-group', guardMs: 3000, min: 5 }))
+  const file = path.join(folder(t), 'workspace.json')
+  save(file, value)
+  assert.deepEqual(load(file), value)
+})
+
+test('treats undefined optional fields as unset', () => {
+  validate(workspace({ field: undefined, min: undefined, max: 1, threshold: undefined }))
+  validate(panelWith({ wallpaper: undefined, rules: undefined }))
+})
+
+test('rejects invalid optional control fields with their path', () => {
+  for (const [field, value, at = field] of [
+    ['group', ''],
+    ['group', 'has space'],
+    ['locked', 1],
+    ['transparent', 'true'],
+    ['centerKeys', ['Nope']],
+    ['centerKeys', ['KeyG', 'KeyG']],
+    ['field', 'toString'],
+    ['field', '__proto__'],
+    ['field', null],
+    ['min', NaN],
+    ['min', '0'],
+    ['max', Infinity],
+    ['max', 1e9 + 1],
+    ['decimals', 5],
+    ['decimals', 1.5],
+    ['unit', 'a'.repeat(17)],
+    ['threshold', null],
+    ['threshold', {}],
+    ['threshold', threshold({ field: '' }), 'threshold.field'],
+    ['threshold', threshold({ op: '==' }), 'threshold.op'],
+    ['threshold', threshold({ value: null }), 'threshold.value'],
+    ['threshold', threshold({ effect: 'run' }), 'threshold.effect'],
+    ['threshold', threshold({ script: 'x' })],
+    ['guardMs', 349],
+    ['guardMs', 3001],
+    ['command', 'constructor'],
+    ['altCommand', 'sim/operation/quit'],
+    ['centerCommand', ['gearDown']],
+  ])
+    assert.throws(
+      () => validate(workspace({ [field]: value })),
+      (error) => error.message.includes(`controls[0].${at}`),
+      `${field}: ${String(value).slice(0, 40)}`,
+    )
+  assert.throws(() => validate(workspace({ min: 1, max: 1 })), /min must be less than max/)
+})
+
+test('rejects invalid profile and panel options', () => {
+  const profile = workspace()
+  profile.profiles[0].source = 'demo'
+  assert.throws(() => validate(profile), /profiles\[0\]\.source must be one of/)
+  for (const [extra, at] of [
+    [{ wallpaper: 'https://example.com/a.png' }, 'wallpaper'],
+    [{ wallpaper: 'data:image/svg+xml;base64,AAAA' }, 'wallpaper'],
+    [{ font: 'Comic Sans' }, 'font'],
+    [{ theme: 'url(x)' }, 'theme'],
+    [{ rules: {} }, 'rules'],
+    [{ rules: Array(17).fill(rule()) }, 'rules'],
+    [{ rules: [null] }, 'rules[0]'],
+    [{ rules: [rule({ field: 'nope' })] }, 'rules[0].field'],
+    [{ rules: [rule({ op: 'in' })] }, 'rules[0].op'],
+    [{ rules: [rule({ value: -1e10 })] }, 'rules[0].value'],
+    [{ rules: [rule({ extra: 1 })] }, 'rules[0]'],
+  ])
+    assert.throws(
+      () => validate(panelWith(extra)),
+      (error) => error.message.includes(`panels[0].${at}`),
+      JSON.stringify(extra).slice(0, 80),
+    )
+})
+
+test('requires rules to target a page of their own panel', () => {
+  assert.throws(() => validate(panelWith({ rules: [rule({ pageId: 'missing' })] })), /rules\[0\]\.pageId/)
+  const value = panelWith({ rules: [rule({ pageId: 'page2' })] })
+  const panel = value.profiles[0].panels[0]
+  value.profiles[0].panels.push({
+    ...panel,
+    id: 'panel2',
+    pages: [{ id: 'page2', name: '', controls: [] }],
+    rules: [],
+  })
+  assert.throws(() => validate(value), /panels\[0\]\.rules\[0\]\.pageId must be a page of this panel/)
+  value.profiles[0].panels[1].pages[0].id = 'other'
+  panel.pages.push({ id: 'page2', name: '', controls: [] })
+  validate(value)
 })
 
 test('rejects unknown, missing and malformed structure', () => {
@@ -155,4 +293,26 @@ test('all starter profiles survive a workspace round trip', (t) => {
   const file = path.join(folder(t), 'starter.json')
   save(file, data)
   assert.deepEqual(load(file), data)
+})
+
+test('backups keep independent saved parts, embedded WOFF2 data and aircraft page rules', () => {
+  const data = workspace()
+  const panel = data.profiles[0].panels[0]
+  data.parts = [{ name: 'Radio', source: 'xplane', controls: [control({ id: 'knob', type: 'rotary' })] }]
+  const bytes = fs.readFileSync(
+    path.join(__dirname, '../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'),
+  )
+  panel.fontFile = { name: 'Custom', data: bytes.toString('base64') }
+  panel.rules = [{ field: 'aircraft', op: 'contains', value: '172', pageId: 'page' }]
+  assert.equal(validate(data), data)
+  panel.rules[0].value = '  '
+  assert.throws(() => validate(data), /aircraft/)
+  panel.rules[0].value = 'A320'
+  panel.fontFile.data = 'data:text/plain,untrusted'
+  assert.throws(() => validate(data), /WOFF2/)
+  delete panel.fontFile
+  data.parts[0].controls[0].id = 'control'
+  assert.throws(() => validate(data), /duplicates/)
+  data.parts[0].controls = []
+  assert.throws(() => validate(data), /empty/)
 })

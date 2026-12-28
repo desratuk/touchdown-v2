@@ -14,6 +14,8 @@
   --muted: #9aa4af;
   --accent: #5ce5bc;
   --on-accent: #06201a;
+  --warn: #f5bd4f;
+  --bad: #ff8172;
 }
 
 * {
@@ -163,6 +165,37 @@ button svg {
   box-shadow: inset 0 -3px var(--accent);
 }
 
+/* Simulator data: a dot and a word, so the state never depends on colour alone. */
+#feed {
+  --state: var(--warn);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#feed i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--state);
+}
+
+#feed[data-state='connected'] {
+  --state: var(--accent);
+  color: var(--muted);
+}
+
+#feed:is([data-state='disconnected'], [data-state='error']) {
+  --state: var(--bad);
+  color: var(--bad);
+}
+
 #tools {
   flex: none;
   display: flex;
@@ -193,6 +226,10 @@ button svg {
     position: absolute;
     width: 1px;
     clip-path: inset(50%);
+  }
+
+  #app:not(.rail) #feed[data-state='connected'] span {
+    display: none;
   }
 }
 
@@ -242,6 +279,14 @@ button svg {
   box-shadow: inset 3px 0 var(--accent);
 }
 
+.rail #feed {
+  gap: 5px;
+  width: 100%;
+  justify-content: center;
+  padding: 0 4px;
+  font-size: 12px;
+}
+
 .rail #tools button {
   width: 40px;
 }
@@ -283,6 +328,53 @@ button svg {
 
 #surface .control.touching {
   border-radius: 13px;
+}
+
+/* Dials and guarded controls show their own movement, so they stay the same size. */
+#surface [data-drag].touching,
+#surface .control-guarded.touching {
+  filter: brightness(1.18);
+  scale: none;
+}
+
+#surface [data-drag].touching {
+  outline: none;
+}
+
+/* The same width on screen at any panel scale. */
+#surface [tabindex]:focus-visible {
+  outline: calc(3px / var(--scale, 1)) solid var(--accent);
+  outline-offset: calc(2px / var(--scale, 1));
+}
+
+/* Beside the control, clear of the finger. */
+#level {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 14px 7px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bar);
+  box-shadow: 0 8px 24px #000a;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#level b {
+  font-size: 28px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+#level span {
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .offline #surface {
@@ -488,6 +580,48 @@ button svg {
   background: var(--raised);
   box-shadow: 0 8px 24px #000a;
   pointer-events: none;
+}
+
+/* Large enough to tell tablets apart across a cockpit. Controls keep working underneath. */
+#identify {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 24px;
+  color: var(--on-accent);
+  background: #5ce5bce6;
+  text-align: center;
+  pointer-events: none;
+  animation: identify 0.5s ease-in-out 3 alternate both;
+}
+
+#identify b {
+  max-width: 100%;
+  font-size: clamp(32px, 9vmin, 96px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+#identify span {
+  font-size: clamp(15px, 2.6vmin, 24px);
+}
+
+@keyframes identify {
+  from {
+    background: #5ce5bc80;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #identify {
+    animation: none;
+  }
 }
 
 @keyframes appear {

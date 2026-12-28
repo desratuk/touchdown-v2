@@ -17,9 +17,9 @@ The bottom bar should now show **600 × 400**. These numbers set the shape of yo
 
 ## 2. Build the gear switch
 
-1. Drag **Toggle** from **Controls** onto the upper left of the panel. A mint outline shows which item is selected. If you lose the selection, click the item or its name in **Layers**.
+1. Drag **Toggle** from **Components** onto the upper left of the panel. A mint outline shows which item is selected. If you lose the selection, click the item or its name in **Layers**.
 2. In **Properties**, change **Label** to **Gear** and press Enter.
-3. Under **Keys**, click the **Turning on** field and press **G**. Leave **Turning off** empty so both directions send G. This suits a game with one command for raising and lowering the gear.
+3. Under **Actions**, click the **Turning on** field and press **G**. Leave **Turning off** empty so both directions send G. This suits a game with one command for raising and lowering the gear.
 4. Under **Appearance**, choose **Mint**. Open **Icon**, search for *plane landing* and select the matching symbol.
 5. Scroll down to **Layout**. Set **W** to **264**, **H** to **128**, **X** to **24** and **Y** to **80**. X measures from the left edge and Y from the top. Apply each value by clicking outside the field.
 
@@ -60,6 +60,6 @@ Click **Preview**. This only exercises the layout on your computer. Look at the 
 
 Click **Edit panel**. Open **Shortcuts** and select **Unassigned**. There should be no matching controls in this profile. If a row appears, select it to jump to the control and set its missing key.
 
-Wait for **Saved locally**. To keep a separate backup, click **Export** and save the workspace as a JSON file. The export includes every profile.
+Wait for **Saved locally**. To keep a separate backup, click **Export → Entire workspace → Export** and save the JSON file. To export just the tutorial, choose **This profile**.
 
 Next, [add a second page and a phone panel](more-panels.md) or [try your first panel on a tablet](broadcast.md).

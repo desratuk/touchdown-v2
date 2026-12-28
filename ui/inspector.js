@@ -1,33 +1,36 @@
 /* Properties sidebar for the selected control. */
 ;(() => {
   const { icons, createElement } = window.lucide
+  const { Dashboard } = window
   const MODIFIERS = ['Control', 'Alt', 'Shift', 'Meta']
   const MAX_KEYS = 8
   const MAX_RESULTS = 60
   const IMAGE = /^data:image\/(png|jpeg|webp);base64,/
 
-  const types = {
-    button: ['Button', 'SquareMousePointer', 'Sends the shortcut once per tap.'],
-    hold: ['Hold', 'Hand', 'Keeps the shortcut pressed until you let go.'],
-    toggle: ['Toggle', 'ToggleRight', 'Sends a shortcut on each tap and stays lit while on.'],
-    rocker: ['Rocker', 'ArrowLeftRight', 'Two sides with their own shortcuts. Repeats while held.'],
-    label: ['Label', 'Type', 'Text only. It does not send keys.'],
-    image: ['Image', 'Image', 'Picture only. It does not send keys.'],
-  }
-  const bindings = {
-    button: [['keys', 'Shortcut', 'Click to record']],
-    hold: [['keys', 'Shortcut', 'Click to record']],
-    toggle: [
-      ['keys', 'Turning on', 'Click to record'],
-      ['altKeys', 'Turning off', 'Same as turning on'],
-    ],
-    rocker: [
-      ['keys', 'Minus side', 'Click to record'],
-      ['altKeys', 'Plus side', 'Click to record'],
-    ],
-    label: [],
-    image: [],
-  }
+  const LIMIT = 1e9
+  const GUARD_MS = 900
+
+  // Which optional settings each type uses. Changing type drops the rest.
+  const numeric = ['gauge', 'readout', 'rotary', 'slider']
+  const ranged = ['gauge', 'slider']
+  const status = ['lamp', 'button', 'hold', 'toggle', 'switch', 'guarded']
+  const zones = ['button', 'hold', 'toggle', 'guarded']
+  const commandFor = { keys: 'command', altKeys: 'altCommand', centerKeys: 'centerCommand' }
+  const formatting = ['min', 'max', 'decimals', 'unit']
+
+  const comparisons = [
+    ['>', 'is above'],
+    ['>=', 'is at least'],
+    ['<', 'is below'],
+    ['<=', 'is at most'],
+    ['=', 'equals'],
+    ['!=', 'is not'],
+  ]
+  const effects = [
+    ['light', 'Light it up'],
+    ['flash', 'Flash it'],
+    ['hide', 'Hide it'],
+  ]
   const colors = [
     ['Mint', '#5ce5bc'],
     ['Green', '#8bdc65'],
@@ -71,7 +74,7 @@
 
   // Survives the full re-render that follows every commit.
   let view = null // {root, options} of the latest render
-  let state = {} // {id, picker, icons, search}
+  let state = {} // {id, picker, types, icons, search}
   let memory = null // focus and scroll to put back
   let recorders = {}
 
@@ -121,20 +124,20 @@
 
   // A field changes on blur, which is often the start of a click on something the re-render replaces.
   // Commit once that click has a target, so neither the edit nor the click is lost.
-  let pending = null
+  let pending = null // {commit, focus}
   let pressed = false
   let timer
 
   function flush() {
     clearTimeout(timer)
     if (!pending) return
-    const commit = pending
+    const { commit, focus } = pending
     pending = null
-    remember()
+    remember(focus)
     commit()
   }
-  function save() {
-    pending = view.options.commit
+  function save(focus) {
+    pending = { commit: view.options.commit, focus }
     clearTimeout(timer)
     if (!pressed) timer = setTimeout(flush)
   }
@@ -183,14 +186,100 @@
     return h('section', {}, title && h('h3', { textContent: title }), ...children)
   }
 
-  function heading({ control, duplicate, remove }) {
+  const hint = (textContent) => h('small', { textContent })
+  const warning = (textContent) =>
+    h('small', { className: 'warning' }, svg('TriangleAlert'), h('span', { textContent }))
+
+  // Choices are [value, text] pairs or ready-made nodes such as an optgroup.
+  function select(choices, value, pick, props) {
+    const node = h(
+      'select',
+      {
+        ...props,
+        onchange: () => {
+          // A native menu can swallow the pointerup that would otherwise release the commit.
+          pressed = false
+          pick(node.value)
+        },
+      },
+      ...choices.map((item) =>
+        Array.isArray(item) ? h('option', { value: item[0], textContent: item[1] }) : item,
+      ),
+    )
+    node.value = value
+    return node
+  }
+
+  function assign(control, key, value) {
+    if (value === undefined || value === '') delete control[key]
+    else control[key] = value
+  }
+
+  // Empty and unreadable input both give undefined. validity.badInput tells them apart.
+  const readNumber = (input) =>
+    Number.isFinite(input.valueAsNumber) ? Math.max(-LIMIT, Math.min(LIMIT, input.valueAsNumber)) : undefined
+
+  // Entries of Dashboard.fields or Dashboard.commands for this source. A saved choice the source
+  // lacks stays listed, so changing the profile never silently rewrites the control.
+  function supported(table, source, current) {
+    return Object.entries(table)
+      .filter(([id, item]) => id === current || item.sources.includes(source))
+      .map(([id, item]) => {
+        const name = item.unit ? `${item.label} (${item.unit})` : item.label
+        return [id, item.sources.includes(source) ? name : `Unavailable: ${name}`]
+      })
+  }
+
+  function unavailable(item, source) {
+    if (!item || item.sources.includes(source)) return null
+    const names = item.sources.map((id) => Dashboard.sources[id]).join(' or ')
+    return warning(`${item.label} needs ${names}. This profile uses ${Dashboard.sources[source]}.`)
+  }
+
+  function toggleLock({ control }) {
+    assign(control, 'locked', control.locked ? undefined : true)
+    save('lock')
+  }
+
+  function heading(options) {
+    const { control, duplicate, remove } = options
+    const locked = !!control.locked
     return h(
       'header',
       {},
       h('h2', { textContent: 'Properties' }),
+      tool(locked ? 'Lock' : 'LockOpen', 'Lock control', () => toggleLock(options), {
+        title: locked ? 'Unlock control' : 'Lock control',
+        className: 'lock',
+        'aria-pressed': String(locked),
+        'data-focus': 'lock',
+      }),
       tool('Copy', 'Duplicate control', () => act(duplicate), { 'data-focus': 'duplicate' }),
-      tool('Trash2', 'Delete control', () => act(remove), { className: 'delete' }),
+      tool('Trash2', 'Delete control', () => act(remove), { className: 'delete', disabled: locked }),
     )
+  }
+
+  function lockedNote(options) {
+    return h(
+      'div',
+      { className: 'locked' },
+      h('span', { textContent: 'This control is locked.' }),
+      button({ className: 'outline', textContent: 'Unlock', onclick: () => toggleLock(options) }),
+    )
+  }
+
+  function changeType(control, type) {
+    const used = Dashboard.bindings(type).map(([name]) => name)
+    control.type = type
+    for (const name of ['keys', 'altKeys']) if (!used.includes(name)) control[name] = []
+    if (!used.includes('centerKeys')) delete control.centerKeys
+    for (const [name, command] of Object.entries(commandFor))
+      if (!used.includes(name)) delete control[command]
+    if (!numeric.includes(type) && !status.includes(type)) delete control.field
+    if (!numeric.includes(type)) for (const key of formatting) delete control[key]
+    if (!ranged.includes(type)) for (const key of ['min', 'max']) delete control[key]
+    if (!zones.includes(type)) delete control.transparent
+    if (type !== 'guarded') delete control.guardMs
   }
 
   function general({ control }) {
@@ -208,22 +297,41 @@
         if (event.key === 'Enter') label.blur()
       },
     })
-    const choices = Object.entries(types).map(([type, [name, icon]]) =>
-      button(
-        {
-          'aria-pressed': String(type === control.type),
-          'data-focus': `type-${type}`,
-          onclick: () => {
-            if (type === control.type) return
-            control.type = type
-            state.picker = ''
-            save()
-          },
+    const current = Dashboard.types[control.type]
+    const toggle = button(
+      {
+        className: 'outline current',
+        'aria-label': `Behavior: ${current.label}`,
+        'aria-expanded': String(!!state.types),
+        'data-focus': 'types',
+        onclick: () => {
+          state.types = !state.types
+          refresh(state.types ? `type-${control.type}` : 'types')
         },
-        svg(icon),
-        h('span', { textContent: name }),
-      ),
+      },
+      svg(current.icon),
+      h('span', { textContent: current.label }),
+      svg('ChevronDown'),
     )
+    const choices = () =>
+      Object.entries(Dashboard.types).map(([type, { label: name, icon, hint: title }]) =>
+        button(
+          {
+            title,
+            'aria-pressed': String(type === control.type),
+            'data-focus': `type-${type}`,
+            onclick: () => {
+              state.types = false
+              if (type === control.type) return refresh('types')
+              state.picker = ''
+              changeType(control, type)
+              save('types')
+            },
+          },
+          svg(icon),
+          h('span', { textContent: name }),
+        ),
+      )
     return section(
       '',
       field('Label', label),
@@ -231,8 +339,9 @@
         'div',
         { className: 'field', role: 'group', 'aria-label': 'Behavior' },
         h('span', { textContent: 'Behavior' }),
-        h('div', { className: 'types' }, ...choices),
-        h('small', { textContent: types[control.type][2] }),
+        toggle,
+        state.types && h('div', { className: 'types' }, ...choices()),
+        hint(current.hint),
       ),
     )
   }
@@ -247,8 +356,41 @@
 
   const chips = (keys) => keys.map((key) => h('kbd', { textContent: keyText(key) }))
 
-  function binding({ control, codes }, [name, title, placeholder]) {
-    const keys = control[name]
+  // Direct simulator command or keyboard shortcut. Hidden when the source has no commands.
+  function commandField({ control, profile }, name, title) {
+    const key = commandFor[name]
+    const command = control[key]
+    const choices = supported(Dashboard.commands, profile.source || 'none', command)
+    if (!choices.length) return null
+    const group = h('optgroup', { label: 'Simulator commands' })
+    group.append(...choices.map(([value, textContent]) => h('option', { value, textContent })))
+    return select(
+      [['', 'Keyboard shortcut'], group],
+      command || '',
+      (value) => {
+        assign(control, key, value)
+        if (value && state.picker === name) state.picker = ''
+        save()
+      },
+      { 'aria-label': `${title}: action`, 'data-focus': `command-${name}` },
+    )
+  }
+
+  function binding(options, [name, title, placeholder]) {
+    const { control, codes, profile } = options
+    const keys = control[name] || []
+    const command = control[commandFor[name]]
+    const action = commandField(options, name, title)
+    if (command) {
+      return h(
+        'div',
+        { className: 'field', role: 'group', 'aria-label': title },
+        h('span', { textContent: title }),
+        action,
+        unavailable(Dashboard.commands[command], profile.source || 'none'),
+        keys.length > 0 && hint(`Replaces ${keys.map(keyText).join(' + ')}, which is not sent.`),
+      )
+    }
     let recording = false
     let held = []
 
@@ -282,15 +424,15 @@
     })
 
     function paint() {
-      const shown = recording ? held : control[name]
-      const hint = recording ? (held.length ? '+' : 'Press keys…') : !shown.length && placeholder
+      const shown = recording ? held : control[name] || []
+      const prompt = recording ? (held.length ? '+' : 'Press keys…') : !shown.length && placeholder
       record.classList.toggle('recording', recording)
       record.title = recording ? 'Click to cancel' : 'Click to record a shortcut'
       record.setAttribute(
         'aria-label',
         recording ? `${title}: recording` : `${title}: ${shown.map(keyText).join(' + ') || placeholder}`,
       )
-      record.replaceChildren(...chips(shown), ...(hint ? [h('span', { textContent: hint })] : []))
+      record.replaceChildren(...chips(shown), ...(prompt ? [h('span', { textContent: prompt })] : []))
     }
     function toggle() {
       recording = !recording
@@ -326,6 +468,7 @@
         },
       },
       h('span', { textContent: title }),
+      action,
       h(
         'div',
         { className: 'line' },
@@ -362,7 +505,7 @@
   }
 
   function keyPicker(control, codes, name, title, close) {
-    const keys = control[name]
+    const keys = control[name] || []
     const full = keys.length >= MAX_KEYS
     const board = h('div', { className: 'keyboard' })
     keyboard.forEach((row, y) => {
@@ -380,7 +523,7 @@
             'data-focus': `key-${code}`,
             disabled: !codes.includes(code) || (full && !on),
             onclick: () => {
-              const now = control[name]
+              const now = control[name] || []
               setKeys(control, name, now.includes(code) ? now.filter((key) => key !== code) : [...now, code])
             },
           })
@@ -412,6 +555,318 @@
         tool('X', 'Close', close, { 'data-focus': 'close-picker' }),
       ),
       board,
+    )
+  }
+
+  function guardField({ control }) {
+    const seconds = (value) => `${(value / 1000).toFixed(2)} s`
+    const value = control.guardMs ?? GUARD_MS
+    const shown = h('output', { textContent: seconds(value) })
+    // Set the limits before the value, or the browser clamps it to 0 to 100.
+    const input = h('input', {
+      type: 'range',
+      min: 350,
+      max: 3000,
+      step: 50,
+      value,
+      'aria-label': 'Hold time',
+      'aria-valuetext': seconds(value),
+      'data-focus': 'guard',
+      oninput: () => {
+        shown.textContent = seconds(input.valueAsNumber)
+        input.setAttribute('aria-valuetext', shown.textContent)
+      },
+      onchange: () => {
+        control.guardMs = input.valueAsNumber
+        save()
+      },
+    })
+    return h(
+      'div',
+      { className: 'field' },
+      h('span', { textContent: 'Hold to confirm' }),
+      h('div', { className: 'line' }, input, shown),
+    )
+  }
+
+  function actions(options) {
+    const { control, profile } = options
+    const source = profile.source || 'none'
+    const items = Dashboard.bindings(control.type)
+    if (!items.length) return null
+    const direct = items.some(([name]) =>
+      Dashboard.commands[control[commandFor[name]]]?.sources.includes(source),
+    )
+    return section(
+      'Actions',
+      ...items.map((item) => binding(options, item)),
+      direct && hint(`Commands go straight to ${Dashboard.sources[source]}. They never fall back to a key.`),
+      control.type === 'guarded' && guardField(options),
+    )
+  }
+
+  function dataField(control, source) {
+    const needed = control.type === 'gauge' || control.type === 'readout'
+    const item = Dashboard.fields[control.field]
+    return h(
+      'div',
+      { className: 'field' },
+      field(
+        numeric.includes(control.type) ? 'Value to show' : 'Status from',
+        select(
+          [['', needed ? 'Choose a value' : 'None'], ...supported(Dashboard.fields, source, control.field)],
+          control.field || '',
+          (id) => {
+            assign(control, 'field', id)
+            // Limits and units belong to the old value.
+            for (const key of formatting) delete control[key]
+            save()
+          },
+          { 'data-focus': 'field' },
+        ),
+      ),
+      unavailable(item, source),
+      item?.sources.includes(source) &&
+        control.type === 'toggle' &&
+        hint('Follows the simulator, so it only responds while live data arrives.'),
+      item?.sources.includes(source) &&
+        status.includes(control.type) &&
+        hint(
+          Dashboard.extensionFields.includes(control.field)
+            ? 'Lit at 99% extension or more. This does not indicate a mechanical lock.'
+            : 'Lit when the simulator reports a value above 0.',
+        ),
+    )
+  }
+
+  function rangeFields(control, item) {
+    const note = h('small', { className: 'warning', role: 'alert', hidden: true })
+    const inputs = {}
+    // Both inputs are read together, so a new range can be typed in either order.
+    const change = () => {
+      const bad = Object.values(inputs).filter((input) => input.validity.badInput)
+      const min = readNumber(inputs.min)
+      const max = readNumber(inputs.max)
+      const crossed = (min ?? item.min) >= (max ?? item.max)
+      for (const input of Object.values(inputs))
+        input.setAttribute('aria-invalid', String(crossed || bad.includes(input)))
+      note.hidden = !crossed && !bad.length
+      note.textContent = bad.length ? 'Enter a number.' : 'Minimum must be below maximum. Not saved yet.'
+      if (!note.hidden) return
+      assign(control, 'min', min)
+      assign(control, 'max', max)
+      save()
+    }
+    const number = (key, name) => {
+      inputs[key] = h('input', {
+        type: 'number',
+        step: 'any',
+        value: control[key] ?? '',
+        placeholder: item[key],
+        'data-focus': key,
+        onchange: change,
+      })
+      return field(name, inputs[key])
+    }
+    return [h('div', { className: 'pair' }, number('min', 'Minimum'), number('max', 'Maximum')), note]
+  }
+
+  function formatFields(control, item) {
+    const unit = h('input', {
+      type: 'text',
+      value: control.unit || '',
+      placeholder: item.unit || 'None',
+      maxLength: 16,
+      spellcheck: false,
+      'data-focus': 'unit',
+      onchange: () => {
+        assign(control, 'unit', unit.value.trim())
+        save()
+      },
+    })
+    const decimals = select(
+      [['', `Auto (${item.decimals})`], ...['0', '1', '2', '3', '4'].map((digit) => [digit, digit])],
+      String(control.decimals ?? ''),
+      (value) => {
+        assign(control, 'decimals', value === '' ? undefined : Number(value))
+        save()
+      },
+      { 'data-focus': 'decimals' },
+    )
+    return h('div', { className: 'pair' }, field('Unit', unit), field('Decimals', decimals))
+  }
+
+  const isFlag = (item) => item.min === 0 && item.max === 1 && !item.unit
+
+  function starterRule(control, id, effect) {
+    const item = Dashboard.fields[id]
+    if (isFlag(item)) return { field: id, op: '=', value: 1, effect }
+    const own = id === control.field
+    const min = (own ? control.min : undefined) ?? item.min
+    const max = (own ? control.max : undefined) ?? item.max
+    return { field: id, op: '>=', value: Math.round(min + (max - min) * 0.75), effect }
+  }
+
+  function ruleField(control, source) {
+    const rule = control.threshold
+    const choices = supported(Dashboard.fields, source, rule?.field)
+    if (!rule) {
+      if (!choices.length) return null
+      const ids = choices.map(([id]) => id)
+      return button(
+        {
+          className: 'outline',
+          'data-focus': 'rule-add',
+          onclick: () => {
+            const id = ids.includes(control.field) ? control.field : ids[0]
+            control.threshold = starterRule(control, id, 'flash')
+            save('rule-field')
+          },
+        },
+        svg('Plus'),
+        h('span', { textContent: 'Add visual rule' }),
+      )
+    }
+
+    const item = Dashboard.fields[rule.field]
+    const value = h('input', {
+      type: 'number',
+      step: 'any',
+      value: rule.value,
+      'aria-label': item.unit ? `Rule value in ${item.unit}` : 'Rule value',
+      'data-focus': 'rule-value',
+      onchange: () => {
+        const next = readNumber(value)
+        value.value = next ?? rule.value
+        if (next === undefined || next === rule.value) return
+        rule.value = next
+        save()
+      },
+    })
+    const onOff = isFlag(item) && rule.op === '=' && [0, 1].includes(rule.value)
+    const condition = onOff
+      ? select(
+          [
+            ['1', 'is on'],
+            ['0', 'is off'],
+          ],
+          String(rule.value),
+          (next) => {
+            rule.value = Number(next)
+            save()
+          },
+          { 'aria-label': 'Rule state', 'data-focus': 'rule-state' },
+        )
+      : h(
+          'div',
+          { className: 'line' },
+          select(
+            comparisons,
+            rule.op,
+            (op) => {
+              rule.op = op
+              save()
+            },
+            { 'aria-label': 'Rule comparison', 'data-focus': 'rule-op' },
+          ),
+          value,
+          item.unit && h('small', { textContent: item.unit }),
+        )
+    return h(
+      'div',
+      { className: 'rule', role: 'group', 'aria-label': 'Visual rule' },
+      h(
+        'div',
+        { className: 'line' },
+        h('strong', { textContent: 'Visual rule' }),
+        tool(
+          'Trash2',
+          'Remove visual rule',
+          () => {
+            delete control.threshold
+            save('rule-add')
+          },
+          { 'data-focus': 'rule-remove' },
+        ),
+      ),
+      field(
+        'When',
+        select(
+          choices,
+          rule.field,
+          (id) => {
+            control.threshold = starterRule(control, id, rule.effect)
+            save()
+          },
+          { 'data-focus': 'rule-field' },
+        ),
+      ),
+      condition,
+      rule.field === 'driveGear' && hint('Reverse is -1 and neutral is 0.'),
+      unavailable(item, source),
+      field(
+        'Then',
+        select(
+          effects,
+          rule.effect,
+          (effect) => {
+            rule.effect = effect
+            save()
+          },
+          { 'data-focus': 'rule-effect' },
+        ),
+      ),
+    )
+  }
+
+  function liveData({ control, profile }) {
+    const source = profile.source || 'none'
+    const bindable = numeric.includes(control.type) || status.includes(control.type)
+    if (source === 'none' && !control.field && !control.threshold) {
+      // Only displays are useless without data. Keyboard controls need no reminder.
+      return (
+        ['gauge', 'readout', 'lamp'].includes(control.type) &&
+        section('Live data', hint('Choose a data source for this profile to show live values here.'))
+      )
+    }
+    const item = Dashboard.fields[control.field]
+    return section(
+      'Live data',
+      Dashboard.lampRule(control)
+        ? hint('The visual rule controls this lamp. Remove the rule to use Status from.')
+        : bindable && dataField(control, source),
+      ...(item && ranged.includes(control.type) ? rangeFields(control, item) : []),
+      item && numeric.includes(control.type) && formatFields(control, item),
+      ruleField(control, source),
+    )
+  }
+
+  function zoneField({ control }) {
+    const input = h('input', {
+      type: 'checkbox',
+      checked: !!control.transparent,
+      'data-focus': 'transparent',
+      onchange: () => {
+        assign(control, 'transparent', input.checked || undefined)
+        save()
+      },
+    })
+    return h(
+      'div',
+      { className: 'field' },
+      h('label', { className: 'check' }, input, h('span', { textContent: 'Invisible touch zone' })),
+      hint('Place it over panel artwork. The outline only shows in the editor.'),
+    )
+  }
+
+  function appearance(options) {
+    const { type, transparent } = options.control
+    return section(
+      'Appearance',
+      zones.includes(type) && zoneField(options),
+      type !== 'image' && !transparent && colorField(options),
+      type !== 'image' && !transparent && iconField(options),
+      !transparent && imageField(options),
     )
   }
 
@@ -678,24 +1133,25 @@
     const { control } = options
     view = { root, options }
     recorders = {}
-    if (state.id !== control.id) state = { id: control.id, picker: '', icons: false, search: '' }
+    if (state.id !== control.id)
+      state = { id: control.id, picker: '', types: false, icons: false, search: '' }
+    if (control.locked) state.picker = ''
 
-    const keys = bindings[control.type].map((item) => binding(options, item))
-    const picture = control.type === 'image'
     root.replaceChildren(
       h(
         'div',
         { className: 'inspector' },
         heading(options),
-        general(options),
-        keys.length > 0 && section('Keys', ...keys),
-        section(
-          'Appearance',
-          !picture && colorField(options),
-          !picture && iconField(options),
-          imageField(options),
+        control.locked && lockedNote(options),
+        h(
+          'fieldset',
+          { disabled: !!control.locked },
+          general(options),
+          actions(options),
+          liveData(options),
+          appearance(options),
+          layout(options),
         ),
-        layout(options),
       ),
     )
     restore()

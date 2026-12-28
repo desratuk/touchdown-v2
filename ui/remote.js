@@ -4,7 +4,9 @@
   const app = $('app')
   const stage = $('stage')
   const surface = $('surface')
-  const PRESSABLE = ['button', 'hold', 'toggle', 'rocker']
+  const WHOLE = ['button', 'hold', 'toggle', 'guarded'] // pressed anywhere on the control
+  const STEPPED = ['rocker', 'rotary', 'slider'] // minus and plus sides, lit only while pressed
+  const SIDED = [...STEPPED, 'switch', 'timer']
   const MAX_ZOOM = 6
 
   // The URL fragment holds the token, panel and page, so a refresh, bookmark or
@@ -13,13 +15,34 @@
   let profile = null
   let panel = null
   let page = null
-  let lit = []
+  let source = 'none'
+  let deviceName = ''
+  let simulation = false
+
+  // Lets the host recognise this device next time. crypto.randomUUID needs HTTPS, this does not.
+  function deviceKey() {
+    let key
+    try {
+      key = localStorage.getItem('touchdown-device')
+    } catch {}
+    if (/^[\w-]{8,64}$/.test(key)) return key
+    key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join(
+      '',
+    )
+    try {
+      localStorage.setItem('touchdown-device', key)
+    } catch {}
+    return key
+  }
+  const identity = deviceKey() // kept in memory too, for browsers that block site data
 
   function remember() {
     link.set('panel', panel.id)
     link.set('page', page.id)
-    history.replaceState(null, '', '#' + link)
+    saveLink()
   }
+
+  const saveLink = () => history.replaceState(null, '', '#' + link)
 
   // ---- Connection ----
 
@@ -49,6 +72,8 @@
     live = false
     app.classList.add('offline')
     dropHeld()
+    syncReach()
+    loseFrame()
     if (old) old.close()
   }
 
@@ -63,7 +88,7 @@
     const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws')
     socket = ws
     joinTimer = setTimeout(lost, 6000)
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'join', token: link.get('token') }))
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'join', token: link.get('token'), deviceKey: identity }))
     ws.onmessage = (event) => {
       if (ws === socket) receive(JSON.parse(event.data))
     }
@@ -97,25 +122,59 @@
       live = true
       attempts = 0
       profile = message.profile
-      $('device-id').textContent = 'Device ' + message.device + (message.simulation ? ' · Simulation' : '')
-      lit = message.active
+      source = message.source || 'none'
+      deviceName = message.deviceName || 'Device ' + message.device
+      simulation = Boolean(message.simulation)
+      showDevice()
       app.classList.remove('offline')
       notice()
+      restore(message)
+      known = null
+      receiveFrame({ active: message.active, ...message.frame }, message.feed)
       start()
       keepAwake()
+    } else if (message.type === 'frame') {
+      receiveFrame(message.frame, message.feed)
     } else if (message.type === 'state') {
-      lit = message.active
-      showLit()
+      frame.active = message.active
+      render()
+    } else if (message.type === 'named') {
+      deviceName = message.name
+      showDevice()
+      toast('This device is now called ' + deviceName)
+    } else if (message.type === 'identify') {
+      identify()
     } else if (message.type === 'panel') {
       const target = findPanel(message.id)
       if (target && target === panel) showPicker(false)
       else if (target) openPanel(target)
     } else if (message.type === 'test') {
-      toast(message.label + ' · ' + window.chordText(message.keys))
+      const command = window.Dashboard.commands[message.command]
+      toast(message.label + ' · ' + (message.timer || command?.label || window.chordText(message.keys)))
     } else if (message.type === 'error') {
-      if (live) toast(message.message)
-      else reject(message.message)
+      if (!live) return reject(message.message)
+      // The host may have dropped a guarded press it cannot carry out. End it here too.
+      for (const [key, item] of held) {
+        if (item.control.type !== 'guarded' || item.done) continue
+        item.refused = true
+        lift(key)
+      }
+      toast(message.message)
     }
+  }
+
+  function showDevice() {
+    $('device-id').textContent = deviceName + (simulation ? ' · Simulation' : '')
+  }
+
+  let identifyTimer
+  function identify() {
+    clearTimeout(identifyTimer)
+    $('identify-name').textContent = deviceName
+    $('identify-about').textContent = panel ? panel.name : ''
+    $('identify').hidden = false
+    identifyTimer = setTimeout(() => ($('identify').hidden = true), 4000)
+    buzz([80, 60, 80])
   }
 
   // A dead Wi-Fi link can leave the socket looking open for minutes, so ask the
@@ -146,9 +205,105 @@
     }
   }
 
+  // ---- Live state ----
+
+  let frame = { values: {}, active: [], positions: {}, timers: {}, pending: [] }
+  let received = 0 // when the frame arrived, to advance running stopwatches
+  let known = null // last value seen for every field, so a gap in the data is not a change
+  let turnTo = '' // page chosen by a rule, waiting until no control is held
+  let ticker
+
+  function receiveFrame(next, feed) {
+    frame = { values: {}, active: [], positions: {}, timers: {}, pending: [], ...next }
+    received = performance.now()
+    const before = known
+    known = { ...known, ...frame.values }
+    // The first frame is the starting point. After that a page only turns when a rule becomes true,
+    // so a page chosen by hand stays until then.
+    if (before && panel) turnTo = window.Dashboard.pageFor(panel, before, known) || turnTo
+    showFeed(feed)
+    render()
+    for (const [pointer, item] of held) {
+      if (!item.element.classList.contains('concealed')) continue
+      item.refused = true
+      lift(pointer)
+    }
+    turnPage()
+  }
+
+  // Without a connection the readings are unknown and the stopwatches stop where they were.
+  function loseFrame() {
+    const timers = Object.fromEntries(
+      Object.entries(timersNow()).map(([id, timer]) => [id, { ...timer, running: false }]),
+    )
+    frame = { ...frame, values: {}, timers }
+    turnTo = ''
+    showFeed()
+    render()
+  }
+
+  function timersNow() {
+    const passed = performance.now() - received
+    return Object.fromEntries(
+      Object.entries(frame.timers).map(([id, timer]) => [
+        id,
+        timer.running ? { ...timer, elapsed: timer.elapsed + passed } : timer,
+      ]),
+    )
+  }
+
+  function render() {
+    clearTimeout(ticker)
+    if (!page) return
+    window.updatePanel(surface, page, { ...frame, timers: timersNow() })
+    markHeld()
+    showLevel()
+    if (page.controls.some((control) => frame.timers[control.id]?.running)) ticker = setTimeout(render, 50)
+  }
+
+  function turnPage() {
+    if (!turnTo || held.size) return
+    const target = panel.pages.find((item) => item.id === turnTo)
+    turnTo = ''
+    if (!target || target === page) return
+    openPage(target)
+    toast('Switched to ' + target.name, 2000)
+  }
+
+  const FEED = { connected: 'Live', connecting: 'Waiting', disconnected: 'No data', error: 'No data' }
+  let feedState = ''
+  let feedDetail = ''
+  function showFeed(feed) {
+    const state = live && source !== 'none' ? feed?.state || 'connecting' : ''
+    const detail = feed?.detail || ''
+    if (state === feedState && detail === feedDetail) return
+    const name = source === 'demo' ? 'Demo data' : window.Dashboard.sources[source]
+    const wasConnected = feedState === 'connected'
+    feedState = state
+    feedDetail = detail
+    $('feed').hidden = !state
+    if (!state) return
+    $('feed').dataset.state = source === 'demo' ? 'demo' : state
+    $('feed-text').textContent = source === 'demo' ? 'Demo' : FEED[state]
+    $('feed').title = [name, detail || FEED[state]].join(': ')
+    $('feed').setAttribute('aria-label', $('feed').title)
+    if (wasConnected && state !== 'connected') toast($('feed').title)
+  }
+
   // ---- Panels and pages ----
 
   const findPanel = (id) => profile && profile.panels.find((item) => item.id === id)
+
+  // A returning device asks for the panel it had last time. Later reconnects use the link again.
+  function restore(message) {
+    if (link.get('restore') !== '1') return
+    if (findPanel(message.preferredPanelId)) {
+      link.set('panel', message.preferredPanelId)
+      link.set('page', message.preferredPageId || '')
+    }
+    link.delete('restore')
+    saveLink()
+  }
 
   function start() {
     const current = findPanel(link.get('panel'))
@@ -188,16 +343,20 @@
     setAdjusting(false)
     showPicker(false)
     layout()
-    openPage(panel.pages.find((item) => item.id === pageId) || panel.pages[0])
+    const aircraftPage = panel.rules?.find(
+      (rule) => rule.field === 'aircraft' && window.Dashboard.matches(rule, frame.values),
+    )?.pageId
+    openPage(panel.pages.find((item) => item.id === (pageId || aircraftPage)) || panel.pages[0])
   }
 
   function openPage(next) {
     releaseAll()
     page = next
+    turnTo = ''
     remember()
     send({ type: 'view', panelId: panel.id, pageId: page.id })
     window.drawPanel(surface, panel, page)
-    showLit()
+    render()
     for (const tab of $('tabs').children) {
       if (tab.dataset.page === page.id) {
         tab.setAttribute('aria-current', 'page')
@@ -206,10 +365,8 @@
     }
   }
 
-  function showLit() {
-    for (const control of surface.querySelectorAll('.control'))
-      control.classList.toggle('active', lit.includes(control.dataset.id))
-  }
+  // Controls that cannot be used right now are also out of reach of the keyboard.
+  const syncReach = () => (surface.inert = !live || adjusting || !$('picker').hidden)
 
   function showPicker(open) {
     if (open) {
@@ -219,6 +376,7 @@
     }
     $('picker').hidden = !open
     $('panels').setAttribute('aria-expanded', open && Boolean(panel))
+    syncReach()
   }
 
   function drawPicker() {
@@ -235,12 +393,13 @@
 
         const thumb = document.createElement('div')
         thumb.className = 'thumb'
-        thumb.setAttribute('aria-hidden', 'true')
+        thumb.inert = true // its controls are only a picture here
         const preview = document.createElement('div')
         const scale = Math.min(132 / item.width, 88 / item.height)
         preview.style.cssText = `position:relative;width:${item.width}px;height:${item.height}px`
         preview.style.transform = `translate(${(132 - item.width * scale) / 2}px, ${(88 - item.height * scale) / 2}px) scale(${scale})`
         window.drawPanel(preview, item, item.pages[0])
+        window.updatePanel(preview, item.pages[0], frame)
         thumb.append(preview)
 
         const about = document.createElement('span')
@@ -345,52 +504,100 @@
     app.classList.toggle('adjusting', on)
     $('view').hidden = !on
     $('adjust').setAttribute('aria-pressed', on)
+    syncReach()
   }
 
   // ---- Touch ----
 
-  const held = new Map() // pointerId -> { id, side, element }
-  const isHeld = (id, side) => [...held.values()].some((item) => item.id === id && item.side === side)
+  // Pointer id or key code -> { control, element, target, side, at }. A drag also has steps, and no side.
+  const held = new Map()
+  const isHeld = (id, side) => [...held.values()].some((item) => item.control.id === id && item.side === side)
+  const buzz = (pattern) => navigator.vibrate && navigator.vibrate(pattern)
+
+  function controlAt(node) {
+    const element = live && page ? node.closest('.control') : null
+    const control = element && page.controls.find((item) => item.id === element.dataset.id)
+    return control ? { element, control } : {}
+  }
 
   function press(event) {
-    if (!live || !page || (event.pointerType === 'mouse' && event.button !== 0)) return
-    const element = event.target.closest('.control')
-    if (!element) return
-    const control = page.controls.find((item) => item.id === element.dataset.id)
-    if (!control || !PRESSABLE.includes(control.type)) return
-    let target = element
-    let side = ''
-    if (control.type === 'rocker') {
-      target = event.target.closest('[data-side]')
-      if (!target) return
-      side = target.dataset.side
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    const { element, control } = controlAt(event.target)
+    if (!control) return
+    const target = SIDED.includes(control.type)
+      ? event.target.closest('[data-side]')
+      : WHOLE.includes(control.type) && element
+    const area = !target && event.target.closest('[data-drag]')
+    if (target) hold(event.pointerId, element, control, target)
+    else if (!area || isHeld(control.id)) return
+    else {
+      held.set(event.pointerId, {
+        control,
+        element,
+        target: area,
+        y: event.clientY,
+        at: event.timeStamp,
+        speed: 0,
+        steps: 0,
+      })
+      aim(element, control)
+      render()
     }
-    // Two fingers on one control count as one press, ending when the last one lifts.
-    if (!isHeld(control.id, side)) send({ type: 'down', id: control.id, side })
-    held.set(event.pointerId, { id: control.id, side, element: target })
     // Keep the press if the finger slides off the control.
     element.setPointerCapture(event.pointerId)
-    target.classList.add('touching')
-    // The host lights the whole rocker, so only this device knows which side is down.
-    if (side) target.classList.add('active')
-    if (navigator.vibrate) navigator.vibrate(12)
+  }
+
+  function hold(pointerId, element, control, target) {
+    const side = target.dataset.side || ''
+    // Two fingers on one control count as one press, ending when the last one lifts.
+    if (!isHeld(control.id, side)) send({ type: 'down', id: control.id, side })
+    held.set(pointerId, { control, element, target, side, at: performance.now() })
+    if (side && STEPPED.includes(control.type)) aim(element, control)
+    render()
+    buzz(12)
   }
 
   function lift(pointerId) {
     const item = held.get(pointerId)
     if (!item) return
     held.delete(pointerId)
-    if (isHeld(item.id, item.side)) return
-    send({ type: 'up', id: item.id, side: item.side })
+    const { control, side } = item
+    if (isHeld(control.id, side)) return
+    if (side !== undefined) send({ type: 'up', id: control.id, side })
+    // Near the end the host may have acted already, so only explain a press that was clearly too short.
+    const short = performance.now() - item.at < (control.guardMs || 900) - 100
+    if (control.type === 'guarded' && short && !item.refused)
+      toast(`Keep holding ${control.label || 'this button'} until it lights up`, 2500)
     unmark(item)
+    turnPage()
+  }
+
+  // Shown at once, before the host answers. A guarded control only lights when the host has acted.
+  function markHeld() {
+    for (const item of held.values()) {
+      const { control, element, target, side } = item
+      target.classList.add('touching')
+      // The host lights the whole control, so only this device knows which side is down.
+      if (side && STEPPED.includes(control.type)) target.classList.add('active')
+      if (control.type !== 'guarded') continue
+      if (!item.done && frame.active.includes(control.id)) {
+        item.done = true
+        buzz(60)
+      }
+      element.classList.toggle('arming', !item.done)
+    }
   }
 
   // Leave the mark long enough to see on a very quick tap.
   function unmark(item) {
+    const { control, element, target, side } = item
+    clearTimeout(item.timer)
+    element.classList.remove('arming')
     setTimeout(() => {
-      if (isHeld(item.id, item.side)) return
-      item.element.classList.remove('touching')
-      if (item.side) item.element.classList.remove('active')
+      if (isHeld(control.id, side)) return
+      target.classList.remove('touching')
+      if (side && STEPPED.includes(control.type)) target.classList.remove('active')
+      render()
     }, 90)
   }
 
@@ -405,6 +612,93 @@
     send({ type: 'release' })
   }
 
+  // ---- Steps ----
+
+  const STEP_EVERY = 90 // ms, just slower than the host can play taps, so none pile up there
+  const FINE = 26 // screen pixels per step while dragging slowly
+  const COARSE = 12 // and while dragging fast
+  const FAST = 0.15 // pixels per ms
+  let stepped = 0
+
+  function step(element, control, side) {
+    stepped = performance.now()
+    if (isHeld(control.id, side)) return
+    send({ type: 'down', id: control.id, side })
+    send({ type: 'up', id: control.id, side })
+    if (level?.element !== element) aim(element, control)
+    level.count += side === 'plus' ? 1 : -1
+    level.at = stepped
+    const target = element.querySelector(`[data-side="${side}"]`)
+    if (target) {
+      target.classList.add('active')
+      setTimeout(() => {
+        if (!isHeld(control.id, side)) target.classList.remove('active')
+      }, 60)
+    }
+    buzz(8)
+    showLevel()
+  }
+
+  // Up is plus. Steps never outlive the finger, and at most three wait for their turn.
+  function drag(item, event) {
+    const moved = item.y - event.clientY
+    const speed = Math.abs(moved) / Math.max(1, event.timeStamp - item.at)
+    item.speed = item.speed * 0.7 + speed * 0.3
+    item.y = event.clientY
+    item.at = event.timeStamp
+    if (moved * item.steps < 0 && Math.abs(item.steps) >= 1) item.steps = 0
+    const steps = item.steps + moved / (item.speed > FAST ? COARSE : FINE)
+    item.steps = Math.max(-3, Math.min(3, steps))
+    playSteps(item)
+  }
+
+  function playSteps(item) {
+    clearTimeout(item.timer)
+    if (Math.abs(item.steps) < 1) return
+    const wait = stepped + STEP_EVERY - performance.now()
+    if (wait <= 0) {
+      step(item.element, item.control, item.steps > 0 ? 'plus' : 'minus')
+      item.steps -= Math.sign(item.steps)
+    }
+    item.timer = setTimeout(playSteps, wait > 0 ? wait : STEP_EVERY, item)
+  }
+
+  // The reading, or the steps sent when there is none, next to the control instead of under the finger.
+  let level = null // { element, control, count, at }
+  let levelTimer
+  function aim(element, control) {
+    level = { element, control, count: 0, at: performance.now() }
+  }
+
+  function showLevel() {
+    const using = level && [...held.values()].some((item) => item.element === level.element)
+    if (using) level.at = performance.now()
+    if (level && performance.now() - level.at < 900) {
+      const { element, control, count } = level
+      const field = window.Dashboard.fields[control.field]
+      $('level-value').textContent = field
+        ? window.Dashboard.format(control.field, frame.values[control.field], control.decimals)
+        : (count > 0 ? '+' : count < 0 ? '−' : '') + Math.abs(count)
+      $('level-unit').textContent = field
+        ? (control.unit ?? field.unit)
+        : Math.abs(count) === 1
+          ? 'step'
+          : 'steps'
+      const box = element.getBoundingClientRect()
+      const room = stage.getBoundingClientRect()
+      const above = box.top - room.top > 72
+      const x = Math.max(64, Math.min(room.width - 64, box.left + box.width / 2 - room.left))
+      const y = above ? box.top - room.top - 10 : Math.min(box.bottom - room.top + 10, room.height - 62)
+      $('level').style.transform = `translate(${x}px, ${y}px) translate(-50%, ${above ? '-100%' : '0'})`
+      $('level').hidden = field ? false : !count
+      clearTimeout(levelTimer)
+      if (!using) levelTimer = setTimeout(showLevel, 900)
+    } else {
+      level = null
+      $('level').hidden = true
+    }
+  }
+
   stage.addEventListener('pointerdown', (event) => {
     if (!adjusting) return press(event)
     fingers.set(event.pointerId, stagePoint(event))
@@ -412,6 +706,16 @@
   })
 
   stage.addEventListener('pointermove', (event) => {
+    const item = held.get(event.pointerId)
+    if (item && item.side === undefined) return drag(item, event)
+    if (item && item.control.type === 'guarded' && !item.done) {
+      // Sliding off is the way to back out of a guarded control.
+      const box = item.element.getBoundingClientRect()
+      const x = Math.max(box.left - event.clientX, event.clientX - box.right)
+      const y = Math.max(box.top - event.clientY, event.clientY - box.bottom)
+      if (Math.max(x, y) > 24) lift(event.pointerId)
+      return
+    }
     if (!fingers.has(event.pointerId)) return
     const before = gesture()
     fingers.set(event.pointerId, stagePoint(event))
@@ -431,6 +735,29 @@
     window.addEventListener(type, (event) => {
       if (!event.touches.length && held.size) releaseAll()
     })
+
+  // Keyboards and switch access. Space or Enter presses, arrow keys step a rotary or slider.
+  const ARROWS = { ArrowUp: 'plus', ArrowRight: 'plus', ArrowDown: 'minus', ArrowLeft: 'minus' }
+  surface.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    const { element, control } = controlAt(event.target)
+    if (!control) return
+    const side = ['rotary', 'slider'].includes(control.type) && ARROWS[event.key]
+    if (side) {
+      event.preventDefault()
+      if (performance.now() - stepped >= STEP_EVERY) step(element, control, side)
+    } else if ([' ', 'Enter'].includes(event.key)) {
+      event.preventDefault()
+      if (!event.repeat && !held.has(event.code)) hold(event.code, element, control, event.target)
+    }
+  })
+  window.addEventListener('keyup', (event) => lift(event.code))
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return
+    if (held.size) releaseAll()
+    else if (adjusting) setAdjusting(false)
+    else if (panel) showPicker(false)
+  })
 
   // Stops the magnifier, text selection and double-tap zoom on iOS.
   stage.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false })
@@ -465,6 +792,7 @@
     const tab = event.target.closest('[data-page]')
     if (!tab) return
     showPicker(false)
+    turnTo = ''
     if (tab.dataset.page !== page.id) openPage(panel.pages.find((item) => item.id === tab.dataset.page))
   })
 
@@ -486,6 +814,7 @@
     () => Math.max(stage.clientWidth / panel.width, stage.clientHeight / panel.height) / (fit * view.zoom),
   )
 
+  $('feed').addEventListener('click', () => toast($('feed').title))
   $('retry').addEventListener('click', () => {
     attempts = 0
     connect()
@@ -511,11 +840,11 @@
     document.addEventListener(type, () => app.classList.toggle('full', isFull()))
 
   let toastTimer
-  function toast(text) {
+  function toast(text, ms = 5000) {
     clearTimeout(toastTimer)
     $('toast').textContent = text
     $('toast').hidden = false
-    toastTimer = setTimeout(() => ($('toast').hidden = true), 5000)
+    toastTimer = setTimeout(() => ($('toast').hidden = true), ms)
   }
 
   // ---- Page lifecycle ----
@@ -543,6 +872,7 @@
   })
   window.addEventListener('hashchange', () => {
     link = new URLSearchParams(location.hash.slice(1))
+    known = null
     attempts = 0
     connect()
   })
